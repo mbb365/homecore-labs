@@ -83,10 +83,11 @@ export function mountLook(root, { toast }) {
     const t = theme(), on = changed();
     app.classList.toggle('hcLook', Boolean(on));
     style2();
-    if (!on) { style.textContent = ''; draw(); return; }
+    if (!on) { style.textContent = ''; app.classList.remove('hcGroundDark'); draw(); return; }
     const card = s.card ? hexRgb(s.card) : t.card.slice(0, 3), a = s.opacity / 100;
     const grad = gradOf(), ground = grad ? hexRgb(GRADS[grad].g) : s.bg === 'colour' && s.bgColour ? hexRgb(s.bgColour) : t.ground.slice(0, 3);
     const groundLum = s.bg === 'image' && s.imgLum != null ? s.imgLum : lum(ground);
+    app.classList.toggle('hcGroundDark', groundLum < 0.1); // a dark ground: the menu's icons and the page's words lighter (27 Nov)
     // what the card looks like over the background, for its text
     const seen = s.bg === 'image' && s.imgLum != null ? lum(card) * a + s.imgLum * (1 - a) : lum(mix(ground, card, a));
     // the page's own words white at dusk and at night (Matt, 26 Nov: "at a time like this… in-between… white text")

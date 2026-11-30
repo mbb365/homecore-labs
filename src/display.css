@@ -1476,7 +1476,7 @@ button.tfAreaIcon{cursor:pointer}
    the screen; the widgets in between, their cards softened so they live on the page rather than above it ---- */
 #app.tfWeatherOpen{isolation:isolate}
 .wbAmbientSky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
-  --s1:#ffcf7a;--s2:#8cc4ff;--s3:#ffb08a;--wx-mix:62%;background:color-mix(in oklab,var(--s2) calc(var(--wx-mix) * .5),var(--bg));transition:background 1.2s ease}
+  --s1:#bfe2ff;--s2:#6fb8ff;--s3:#a6d6ff;--wx-mix:62%; /* a clear day in light, bright blues (Matt, 27 Nov: purple, then the yellow glow "looks a bit cheap"), light enough for black words */background:color-mix(in oklab,var(--s2) calc(var(--wx-mix) * .5),var(--bg));transition:background 1.2s ease}
 .wbAmbientSky[data-sky="partly"]{--s1:#ffe0a0;--s2:#9db9d8;--s3:#c8d1dc}
 .wbAmbientSky[data-sky="cloudy"]{--s1:#a8b1bc;--s2:#c9c3b9;--s3:#8d97a5}
 .wbAmbientSky[data-sky="fog"]{--s1:#d8d3ca;--s2:#b8bcc1;--s3:#e8e2d6}
@@ -1493,7 +1493,7 @@ button.tfAreaIcon{cursor:pointer}
 @keyframes wbWashB{to{transform:translate(-12vmax,14vmax) scale(.9)}}
 @keyframes wbWashC{to{transform:translate(10vmax,-12vmax) scale(1.1)}}
 /* the grain: fractal noise, a touch over the washes */
-.wbGrainLayer{position:absolute;inset:-50%;opacity:.32;mix-blend-mode:overlay;background-size:220px 220px;
+.wbGrainLayer{position:absolute;inset:-50%;opacity:.09;mix-blend-mode:overlay;background-size:220px 220px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* wind: streaks and a few leaves across the whole page, as Pollen's seeds cross its tile */
 .wbWindAir{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none;color:color-mix(in srgb,var(--text) 34%,transparent)}
@@ -1668,7 +1668,7 @@ button.tfAreaIcon{cursor:pointer}
 #app.tfOverview:not(.tfEditing) #homeView :is(.tfDashBarRow .tfDash-bar,.tfDash-sched){background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #app.tfOverview #homeView :is(.tfDashTiles>.tfRoomTile,.tfDash-favs){background-color:color-mix(in srgb,var(--card) 55%,transparent)!important}
 /* with nothing behind them, their words take the page's colour (white at dusk and night) */
-#app.tfOverview #homeView :is(.tfDashBarRow .tfDash-bar,.tfDash-sched){--text:inherit!important;--muted:inherit!important;--tile:inherit!important;color:var(--text)!important}
+#app.tfOverview #homeView :is(.tfDashBarRow .tfDash-bar,.tfDash-sched){--text:inherit!important;--muted:inherit!important;--tile:inherit!important;--title:var(--text)!important;color:var(--text)!important} /* their titles the page's words too, not the theme's grey (27 Nov: "we need more contrast on the text") */
 /* Home's cards with no frosted blur: Chrome's blur, near the top of the page's content, ran out of background and filled
    in a band of coarse blocks along the top row's edges (Matt's screenshot, 26 Nov: "the strange lines are still there");
    a plain see-through fill instead */
@@ -1698,13 +1698,61 @@ button.tfAreaIcon{cursor:pointer}
 /* up among the widgets, it has their soft card */
 #app.tfWeatherOpen .wbAmbient .wbRest>.wbItem[data-card="days"] .wbCard{background:color-mix(in srgb,var(--card) 38%,transparent);box-shadow:none;border-radius:var(--r-card)}
 
-/* the Weather page's widgets apart again, each its own soft card, their groups kept side by side; a group a row, so the page
-   runs down (Matt, 26 Nov: "split up the widgets again so they're more separate… you scroll down more") */
+/* the Weather page's widgets joined again, a group a row (Matt, 27 Nov: "join them all together in sort of rows… they look a
+   bit dirty sitting there"): each group one soft card, its widgets side by side in it with a faint line between */
 @media (min-width:900px){
-  #app.tfWeatherOpen .tfBento.tfPegs .wbAmbient .wbGroup{column-gap:16px;row-gap:16px;background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible;border-radius:0}
-  #app.tfWeatherOpen .tfBento.tfPegs .wbAmbient .wbGroup>.wbItem+.wbItem{box-shadow:none}
-  #app.tfWeatherOpen .tfBento.tfPegs .wbAmbient .wbGroup>.wbItem .wbCard{background:color-mix(in srgb,var(--card) 38%,transparent)!important;border-radius:var(--r-card)!important}
   #app.tfWeatherOpen .tfBento.tfPegs .wbAmbient .wbRest>.wbGroup{grid-column:1/span min(var(--g),calc(var(--peg-n) - 2))}
-  /* Conditions as tall as the other groups, so it sits level with UV index beside it (Matt, 26 Nov) */
   #app.tfWeatherOpen .tfBento.tfPegs .wbAmbient .wbRest>.wbGroup[data-group="conditions"]{grid-row:span 5}
+  #app.tfWeatherOpen .tfBento.tfPegs .wbAmbient .wbGroup{background:color-mix(in srgb,var(--card) 70%,transparent)!important;gap:0}
+  #app.tfWeatherOpen .tfBento.tfPegs .wbAmbient .wbGroup>.wbItem .wbCard{background:transparent!important;border-radius:0!important}
 }
+
+/* Next 7 days as one band (Matt, 27 Nov): no card behind it, the days along the top, the band under them edge to edge */
+#app.tfWeatherOpen .wbAmbient .wbRest>.wbItem[data-card="days"] .wbCard{background:transparent!important}
+#app .wbDaysBand .wbHeader{flex-wrap:wrap;gap:8px 16px}
+#app .wbBandDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px 0 0;text-align:center}
+#app .wbBandDays .wbDay{color:var(--text);font:500 14px/20px var(--font-tile)}
+#app .wbBand{position:relative;flex:1;min-height:180px;margin:0 -6px}
+#app .wbBand>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:blur(.6px)}
+#app .wbBandV{position:absolute;translate:-50% 0;white-space:nowrap;font:500 15px/20px var(--font-tile);font-variant-numeric:tabular-nums;color:var(--text);text-shadow:0 1px 6px color-mix(in srgb,var(--bg) 60%,transparent)}
+#app .wbBandHi{margin-top:-26px}
+#app .wbBandLo{margin-top:6px;color:var(--muted)}
+#app .wbBandSub{margin-top:-44px;color:var(--muted);font-size:12px}
+
+/* ---- Weather page, 27 Nov ---- */
+/* words on the sky in the sky's own contrast, dark on a light sky and light on a dark one, whatever the look's background;
+   the forecast and the week (no card behind them) follow it too; the widgets' cards firmer so theirs read */
+#app#app.tfWeatherOpen{--text:#1f1b17!important;--muted:#4f4840!important;color:var(--text)}
+#app#app.tfWeatherOpen.wbSkyDark{--text:#ffffff!important;--muted:rgba(255,255,255,.78)!important}
+#app.tfWeatherOpen .wbAmbient .wbItem:is([data-card="current"],[data-card="days"]) .wbCard{--text:inherit!important;--muted:inherit!important;color:var(--text)}
+/* the time and date as on Home: the title's line, small and thin, at its end */
+#app.tfWeatherOpen .tfAreaHead .hcWxClock{margin-inline-start:auto;margin-inline-end:var(--wx-clock-end,0px);font:300 20px/1.2 var(--font-tile)!important;letter-spacing:0!important;align-self:baseline}
+/* the band's ends rounded as the cards are, its highs in a row over it and its lows in a row under it */
+#app .wbBand{margin:28px 0 28px}
+#app .wbBand>svg{filter:none;clip-path:inset(0 round var(--r-card))}
+#app .wbBandDays{margin-bottom:0}
+#app .wbBandRow.wbBandHi{top:-26px;margin-top:0}
+#app .wbBandRow.wbBandLo{top:auto;bottom:-26px;margin-top:0}
+/* hovered: a line through the band, the day's conditions beside it */
+#app .wbBandLine{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text);opacity:0;transition:opacity .15s ease;pointer-events:none}
+#app .wbBandPanel{position:absolute;top:8px;z-index:3;display:grid;gap:4px;min-width:170px;padding:12px 14px;border-radius:20px;background:color-mix(in srgb,var(--color-bg-card) 92%,transparent);color:var(--color-text-primary);box-shadow:0 0 0 1px color-mix(in srgb,var(--color-text-primary) 12%,transparent),0 10px 30px rgba(0,0,0,.25);opacity:0;transition:opacity .15s ease;pointer-events:none}
+#app .wbBandHover .wbBandLine{opacity:.7}
+#app .wbBandHover .wbBandPanel{opacity:1}
+#app .wbBandPanelHead{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+#app .wbBandPanelHead>span{display:grid}
+#app .wbBandPanelHead b{font:600 14px/20px var(--font-tile)}
+#app .wbBandPanelHead span span{color:var(--color-text-muted);font:400 13px/18px var(--font)}
+#app .wbBandPanelRow{display:flex;justify-content:space-between;gap:16px;font:400 13px/18px var(--font)}
+#app .wbBandPanelRow span{color:var(--color-text-muted)}
+#app .wbBandPanelRow b{font-weight:600;font-variant-numeric:tabular-nums}
+#app .wbBandBlock{position:absolute;top:-34px;bottom:-34px;z-index:0;border-radius:18px;background:color-mix(in srgb,var(--text) 8%,transparent);opacity:0;transition:opacity .15s ease,left .12s ease;pointer-events:none}
+#app .wbBandHover .wbBandBlock{opacity:1}
+#app .wbDaysBand .wbBandOn{font-weight:700;color:var(--text)!important}
+#app .wbBandLine{display:none} /* no line, just the day's block (27 Nov) */
+
+/* a tile's hover a clean, bright fill (Matt, 27 Nov: "the hover cards on the tiles… quite dirty… a bit brighter"): the card's
+   own colour lifted toward white, nearly solid, with no hairline, instead of the see-through tile grey over the grain */
+#homeView .card .activityRow:is(.tap,:has(.tfName)):hover,#app .tfMoreList .activityRow:hover{background:color-mix(in srgb,color-mix(in srgb,var(--color-bg-card) 78%,#fff) 88%,transparent)!important;box-shadow:0 1px 6px rgba(0,0,0,.06)!important}
+@media (hover:hover){#app .tfRoomDev:hover::before{background:color-mix(in srgb,color-mix(in srgb,var(--color-bg-card) 78%,#fff) 88%,transparent)!important;box-shadow:0 1px 6px rgba(0,0,0,.06)!important}}
+/* its words the card's own on that fill */
+#homeView .card .activityRow:is(.tap,:has(.tfName)):hover{--text:var(--color-text-primary);--muted:var(--color-text-muted);--title:var(--color-text-primary);color:var(--text)}

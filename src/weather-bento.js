@@ -1257,28 +1257,54 @@ export function mountWeatherBento(container,{getHass,entityId,style='bitmap',mot
     const head='<div class="wbHeader"><h2 class="wbTitle">'+esc('Next '+n+' days')+'</h2></div>';
     return ambient?renderDaysUp(h,src,head):renderBars(h,src,head);
   };
-  /* Next 7 days stood up (Matt, 26 Nov: "represented vertically… the low at the bottom and the high at the top… the today,
-     tomorrow… along the top, much in the same way as… the little tiles"): a column a day, its name and sky at the top as
-     the forecast's day tiles have them, then its range on one scale for the week, low to high going up, coloured by
-     temperature, the high over it and the low under it; now's a dot on today's */
+  /* Next 7 days as one band running through the week (Matt, 27 Nov: "running the days altogether… so they blend into
+     each other, much like the illustrative version… based on temp… precipitation, wind and snow… as options"): the days
+     named along the top; in Temperature a ribbon from each day's low up to its high, smooth from day to day and coloured
+     by temperature, the high over it and the low under it; in Rain, Wind and Snow an area rising from the foot to each
+     day's amount, its value over it. The band runs edge to edge */
+  let bandDays=[];
+  const DAY_MODES=[['temperature','Temperature'],['rain','Rain'],['wind','Wind'],['snow','Snow']];
+  const smoothPath=(pts)=>{let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+' '+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+' '+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+' '+p2[1].toFixed(1)}return d};
   function renderDaysUp(h,src,head){
     const list=forecast('daily').filter(e=>num(e.templow)&&num(e.temperature)).slice(0,7);
     if(!list.length)return '';
-    const lo=Math.min(...list.map(e=>Number(e.templow))),hi=Math.max(...list.map(e=>Number(e.temperature))),span=Math.max(1,hi-lo);
-    const pct=v=>Math.max(0,Math.min(100,((v-lo)/span)*100));
-    const fahrenheit=/F/.test(weatherUnit(h,forecastState(h,'daily'),'temperature')),celsius=v=>fahrenheit?(v-32)/1.8:v;
-    const current=value(h,src,'temperature')?.value;
-    return '<div class="wbCard wbHc wbDaysUp">'+head+'<div class="wbDayCols" role="list">'+list.map((e,i)=>{
-      const d=i===0?dayName(h,e):shortName(h,e,i),today=sameDay(new Date(e.datetime),new Date()),l=Number(e.templow),t=Number(e.temperature),b=pct(l),top=pct(t);
-      return '<div class="wbDayCol" role="listitem" aria-label="'+esc(fill(T.rangeRow,{day:dayName(h,e),low:deg(h,l),high:deg(h,t)}))+'">'+
-        // the high over the bar and the low under it, where they always sit (Matt, 26 Nov); the bar as thick as a slider; no
-        // sky icons ("remove the icons from the days too")
-        '<span class="wbDay">'+esc(d)+'</span><span class="wbUpHi">'+esc(deg(h,t))+'</span>'+
-        '<span class="wbUpTrack"><span class="wbUpRange" style="bottom:'+b.toFixed(2)+'%;top:'+(100-top).toFixed(2)+'%">'+
-          '<i class="wbUpFill" style="background:linear-gradient(0deg,'+tempColour(celsius(l))+','+tempColour(celsius(t))+')"></i>'+
-          (today&&num(current)?'<i class="wbUpNow" style="bottom:'+(((Number(current)-l)/Math.max(1,t-l))*100).toFixed(2)+'%"></i>':'')+'</span></span>'+
-        '<span class="wbUpLo">'+esc(deg(h,l))+'</span></div>';
-    }).join('')+'</div></div>';
+    const mode=DAY_MODES.some(([k])=>k===ui.daysMode)?ui.daysMode:'temperature',n=list.length,W=700,H=220,pad=34;
+    const xs=list.map((_,i)=>((i+0.5)/n)*W),pctX=i=>((i+0.5)/n*100).toFixed(3)+'%',pctY=y=>(y/H*100).toFixed(3)+'%';
+    const tabs='<div class="wbSegments" role="group" aria-label="Show">'+DAY_MODES.map(([k,t])=>'<button aria-pressed="'+(k===mode)+'" data-wb="days-mode" data-mode="'+k+'" data-wb-focus="days-mode-'+k+'">'+t+'</button>').join('')+'</div>';
+    head=head.replace('</h2>','</h2>'+tabs);
+    let svg='',labels='';
+    if(mode==='temperature'){
+      const lo=Math.min(...list.map(e=>Number(e.templow))),hi=Math.max(...list.map(e=>Number(e.temperature))),span=Math.max(1,hi-lo);
+      const y=v=>pad+(1-(v-lo)/span)*(H-2*pad);
+      const fahrenheit=/F/.test(weatherUnit(h,forecastState(h,'daily'),'temperature')),celsius=v=>fahrenheit?(v-32)/1.8:v;
+      const top=list.map((e,i)=>[xs[i],y(Number(e.temperature))]),bot=list.map((e,i)=>[xs[i],y(Number(e.templow))]);
+      const t2=[[0,top[0][1]],...top,[W,top[n-1][1]]],b2=[[0,bot[0][1]],...bot,[W,bot[n-1][1]]];
+      const path=smoothPath(t2)+' L'+W+' '+b2[b2.length-1][1].toFixed(1)+' '+smoothPath([...b2].reverse()).slice(1)+' Z';
+      const id=P+'daysgrad';
+      svg='<defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+y(hi)+'" x2="0" y2="'+y(lo)+'">'+[0,.25,.5,.75,1].map(f=>'<stop offset="'+f+'" stop-color="'+tempColour(celsius(hi-f*span))+'"/>').join('')+'</linearGradient></defs>'+
+        '<path d="'+path+'" fill="url(#'+id+')"/>';
+      // the highs in a row along the top and the lows along the foot, as before (Matt, 27 Nov: "it looks funny following the form")
+      labels=list.map((e,i)=>'<span class="wbBandV wbBandHi wbBandRow" style="left:'+pctX(i)+'">'+esc(deg(h,e.temperature))+'</span><span class="wbBandV wbBandLo wbBandRow" style="left:'+pctX(i)+'">'+esc(deg(h,e.templow))+'</span>').join('');
+    }else{
+      const unitP=weatherUnit(h,forecastState(h,'daily'),'precipitation')||'mm',unitW=weatherUnit(h,forecastState(h,'daily'),'wind_speed')||'km/h';
+      const snowy=e=>/snow/.test(e.condition||'')||Number(e.temperature)<=1;
+      const val=e=>mode==='rain'?(snowy(e)?0:Number(e.precipitation)||0):mode==='snow'?(snowy(e)?Number(e.precipitation)||0:0):Number(e.wind_speed)||0;
+      const vals=list.map(val),most=Math.max(...vals,mode==='wind'?10:1),y=v=>H-pad/2-(v/most)*(H-2*pad);
+      const pts=vals.map((v,i)=>[xs[i],y(v)]),p2=[[0,pts[0][1]],...pts,[W,pts[n-1][1]]];
+      const col={rain:['#7fc8ff','#1d6fd8'],wind:['#9be8d6','#17977f'],snow:['#ffffff','#a9b9ff']}[mode];
+      svg='<defs><linearGradient id="'+P+'daysgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col[0]+'"/><stop offset="1" stop-color="'+col[1]+'" stop-opacity=".35"/></linearGradient></defs>'+
+        '<path d="'+smoothPath(p2)+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#'+P+'daysgrad)"/>';
+      const say=(e,v)=>mode==='wind'?Math.round(v)+' '+unitW:mode==='snow'?(v?Math.round(v)+' cm':'–'):(v?v.toFixed(v<10?1:0)+' '+unitP:'–');
+      labels=list.map((e,i)=>'<span class="wbBandV wbBandHi" style="left:'+pctX(i)+';top:'+pctY(pts[i][1])+'">'+esc(say(e,vals[i]))+'</span>'+
+        (mode==='rain'&&num(e.precipitation_probability)&&vals[i]?'<span class="wbBandV wbBandSub" style="left:'+pctX(i)+';top:'+pctY(pts[i][1])+'">'+Math.round(e.precipitation_probability)+'%</span>':'')).join('');
+    }
+    bandDays=list.map((e,i)=>({name:dayName(h,e),cond:(w=>w?w[0].toUpperCase()+w.slice(1):e.condition)(SKY_WORDS[e.condition]),hi:deg(h,e.temperature),lo:deg(h,e.templow),
+      rain:num(e.precipitation)?Number(e.precipitation):null,chance:num(e.precipitation_probability)?Math.round(e.precipitation_probability):null,wind:num(e.wind_speed)?Math.round(e.wind_speed):null,
+      unitP:weatherUnit(h,forecastState(h,'daily'),'precipitation')||'mm',unitW:weatherUnit(h,forecastState(h,'daily'),'wind_speed')||'km/h',icon:wxIcon(e.condition??'cloudy',40,false,'hov'+i)}));
+    return '<div class="wbCard wbHc wbDaysUp wbDaysBand" data-mode="'+mode+'">'+head+
+      '<div class="wbBandDays">'+list.map((e,i)=>'<span class="wbDay">'+esc(i===0?dayName(h,e):shortName(h,e,i))+'</span>').join('')+'</div>'+
+      '<div class="wbBand" role="img" aria-label="'+esc(list.map(e=>dayName(h,e)+' '+deg(h,e.templow)+' to '+deg(h,e.temperature)).join(', '))+'"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+svg+'</svg>'+labels+'</div></div>';
   }
   const RENDER={current:renderCurrent,hourly:renderHourly,days:renderDays,sun:renderSun,moon:renderMoon,wind:renderWind,uv_index:renderUv,
     compared_to_average:renderCompared,humidity:renderHumidity,pressure:renderPressure,precipitation:renderPrecipitation,visibility:renderVisibility,air_quality:renderAirQuality,
@@ -1453,6 +1479,9 @@ export function mountWeatherBento(container,{getHass,entityId,style='bitmap',mot
     if(at===skyWas)return;
     skyWas=at;
     sky.dataset.sky=kind;sky.toggleAttribute('data-night',night);sky.toggleAttribute('data-windy',windy);
+    // the page's words from this sky, not the look's background (Matt, 27 Nov: "the contrast… is quite unreadable"): light
+    // on a night, rain or storm sky, dark on the rest
+    (root.closest('#app')||root).classList.toggle('wbSkyDark',night||kind==='rain'||kind==='storm');
     root.querySelector(':scope>.wbWindAir').innerHTML=Array.from({length:n},(_,i)=>{
       const [cls,svg]=WIND_GLYPHS[i%3],dur=6+(i*5)%7,bob=2.2+(i*3)%4*.5;
       return '<span class="wbFloat '+cls+'" style="top:'+(6+(i*41)%84)+'%;--x:'+((i*29)%90+4)+'%;animation-duration:'+dur+'s;animation-delay:-'+((i*1.9)%dur).toFixed(1)+'s">'+
@@ -1557,6 +1586,7 @@ export function mountWeatherBento(container,{getHass,entityId,style='bitmap',mot
       case 'open-page':onOpen?.();return;
       case 'day-mode':ui.dayMode=el.dataset.mode;break;
       case 'hourly-mode':ui.hourlyMode=el.dataset.mode;break;
+      case 'days-mode':ui.daysMode=el.dataset.mode;break;
       case 'hourly-view':ui.hourlyView=el.dataset.view;try{localStorage.setItem(VIEW_KEY,ui.hourlyView)}catch(_e){/* this visit only */}break;
       case 'hours-day':{const sc=root.querySelector('.wbStripScroll');if(sc)sc.scrollTo({left:Number(el.dataset.hours)*sc.clientWidth/Number(sc.dataset.span),behavior:'smooth'});return}
       case 'aq-open':ui.aq=el.dataset.entity;fetchAqHistory(ui.aq);break;
@@ -1637,6 +1667,30 @@ export function mountWeatherBento(container,{getHass,entityId,style='bitmap',mot
   };
   const onPointerLeave=()=>{pushAt=null;if(!pushRaf)pushRaf=requestAnimationFrame(pushFrame)};
   root.addEventListener('pointermove',onPointerMove);
+  /* Next 7 days: hovered, a line follows the pointer down the band and the day under it shows its conditions in a panel
+     beside the line (Matt, 27 Nov: "a line that comes and highlights that time's conditions in a sidebar of sorts") */
+  const bandMove=e=>{
+    const band=e.target.closest?.('.wbBand');if(!band||!bandDays.length)return;
+    const r=band.getBoundingClientRect(),x=Math.max(0,Math.min(r.width,e.clientX-r.left)),i=Math.max(0,Math.min(bandDays.length-1,Math.floor(x/r.width*bandDays.length))),d=bandDays[i];
+    let line=band.querySelector('.wbBandLine'),panel=band.querySelector('.wbBandPanel');
+    if(!line){band.insertAdjacentHTML('afterbegin','<i class="wbBandBlock" aria-hidden="true"></i>');band.insertAdjacentHTML('beforeend','<i class="wbBandLine" aria-hidden="true"></i><div class="wbBandPanel" aria-hidden="true"></div>');line=band.querySelector('.wbBandLine');panel=band.querySelector('.wbBandPanel')}
+    band.classList.add('wbBandHover');line.style.left=x+'px';
+    // the day under the pointer lit, its block, its name and its high and low (Matt, 27 Nov: "highlight that day")
+    const w=r.width/bandDays.length,block=band.querySelector('.wbBandBlock');Object.assign(block.style,{left:(i*w)+'px',width:w+'px'});
+    const card=band.closest('.wbDaysBand');card.querySelectorAll('.wbBandOn').forEach(el=>el.classList.remove('wbBandOn'));
+    card.querySelectorAll('.wbBandDays>.wbDay')[i]?.classList.add('wbBandOn');
+    band.querySelectorAll('.wbBandRow').forEach((el,k)=>{if(Math.floor(k/2)===i)el.classList.add('wbBandOn')});
+    if(panel.dataset.i!==String(i)){panel.dataset.i=i;
+      panel.innerHTML='<div class="wbBandPanelHead">'+d.icon+'<span><b>'+esc(d.name)+'</b><span>'+esc(d.cond)+'</span></span></div>'+
+        '<div class="wbBandPanelRow"><span>High</span><b>'+esc(d.hi)+'</b></div><div class="wbBandPanelRow"><span>Low</span><b>'+esc(d.lo)+'</b></div>'+
+        (d.rain!=null?'<div class="wbBandPanelRow"><span>Rain</span><b>'+(d.rain?esc(d.rain+' '+d.unitP):'None')+(d.chance!=null&&d.rain?' · '+d.chance+'%':'')+'</b></div>':'')+
+        (d.wind!=null?'<div class="wbBandPanelRow"><span>Wind</span><b>'+esc(d.wind+' '+d.unitW)+'</b></div>':'');
+      paint(performance.now());}
+    const flip=x>r.width-200;panel.style.left=flip?'':(x+14)+'px';panel.style.right=flip?(r.width-x+14)+'px':'';
+  };
+  const bandLeave=e=>{const band=e.target.closest?.('.wbBand');band?.classList.remove('wbBandHover');band?.closest('.wbDaysBand')?.querySelectorAll('.wbBandOn').forEach(el=>el.classList.remove('wbBandOn'))};
+  root.addEventListener('pointermove',bandMove);
+  root.addEventListener('pointerout',e=>{if(e.target.closest?.('.wbBand')&&!e.relatedTarget?.closest?.('.wbBand'))bandLeave(e)});
   root.addEventListener('pointerleave',onPointerLeave);
 
   // Sizes change (phone and desktop, or the page comes into view): repaint the art at its new size

@@ -509,7 +509,8 @@
 #app.hcRailAuto .hcRailHint::after{content:"";position:absolute;top:6px;bottom:30%;left:2px;width:3px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0))}
 #app.hcRailAuto.hcRailOpen .hcRailHint{opacity:0;translate:-8px 0}
 #app.hcRailAuto #homeView{transition:translate .6s cubic-bezier(.2,0,0,1)}
-#app.hcRailAuto:not(.hcRailOpen) #homeView{translate:var(--rail-x,-80px) 16px} /* 40 down sat too low (Matt, 26 Nov: "move it up a bit") */
+#app.hcRailAuto:is(:not(.tfOverview),.tfWeatherOpen) #homeView{translate:none}
+#app.hcRailAuto.tfOverview:not(.hcRailOpen):not(.tfWeatherOpen) #homeView{translate:var(--rail-x,-80px) 16px} /* 40 down sat too low (Matt, 26 Nov: "move it up a bit") */
 @media (max-width:900px){#app.hcRailAuto .hcRailHint,#app.hcRailAuto .hcRailZone{display:none}#app.hcRailAuto:not(.hcRailOpen) #homeView{translate:none}}
 @media (prefers-reduced-motion:reduce){#app.hcRailAuto #homeView,#app.hcRailAuto .hcRail{transition:none}}
 /* the Dock's magnifying: each icon grows smoothly, the one being pointed at white */
@@ -519,7 +520,7 @@
    the larger screens (a phone, with no hover, keeps it). While editing, the pencil is the tray's Done, as before */
 .hcHomeMenu{position:fixed;z-index:400;display:grid;min-width:240px;box-shadow:var(--hc-hair-all),0 10px 30px rgba(0,0,0,.35)}
 .hcHomeMenu[hidden]{display:none}
-@media (min-width:621px){#app:not(.tfEditing):not(.hcHomeEditing) #dashEditNav{display:none!important}}
+@media (min-width:621px){#app.tfOverview:not(.tfEditing):not(.hcHomeEditing) #dashEditNav{display:none!important}} /* (Home only: the custom dashboard keeps its pencil, 27 Nov) */
 /* the bar a little fatter, its edges feathered into the page (Matt, 26 Nov: "a bit fatter… feather the edge of it") */
 /* feathered along its long sides instead of its ends (Matt, 26 Nov: "the feathering along the whole side… no hard line on the
    long vertical axes"): a soft glow, the full height, fading out to either side */
@@ -527,3 +528,7 @@
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 30%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 30%,transparent)} /* fainter and spread wider (Matt, 26 Nov: "way softer") */
 #app.hcRailAuto .hcRailHint::after{display:none}
 #app.hcRailAuto .hcRailHint::after{left:4px;width:4px}
+
+/* on a dark ground (night) the menu's icons and the words on the page lighter (Matt, 27 Nov: "it needs to be brightened up") */
+#app.hcDemo.hcGroundDark .hcRailBtn:not(.active){color:rgba(255,255,255,.72)}
+#app.hcGroundDark.tfOverview #homeView .tfDashBarRow .tfDash-bar{--text:#ffffff!important;--muted:rgba(255,255,255,.8)!important}

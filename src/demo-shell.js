@@ -122,7 +122,7 @@ export function mountDemoShell(root, { getHass, homecore }) {
   /* with the menu hidden, Home's content sits in the middle of the window (Matt, 26 Nov: "just center everything"), and 40
      lower; measured from what's on the page (its cards and summaries, not the title's full width) */
   const centreHome = () => {
-    if (!app.classList.contains('hcRailAuto')) return;
+    if (!app.classList.contains('hcRailAuto') || !app.classList.contains('tfOverview') || app.classList.contains('tfWeatherOpen')) return;
     // measured where the page would be without its shift (the shift as it is this moment, even mid-slide), so the
     // centring never feeds on itself (Matt, 26 Nov: "the content keeps jumping forward to the right… resetting")
     const hv = root.getElementById('homeView'), now = parseFloat(String(getComputedStyle(hv).translate).split(' ')[0]) || 0;
@@ -257,7 +257,7 @@ export function mountDemoShell(root, { getHass, homecore }) {
     });
     drawer.querySelectorAll('[data-hc-go]').forEach((b) => b.classList.toggle('active', b.dataset.hcGo === (open === 'about' ? 'config' : open)));
     // on Home the side menu hides behind a faint bar (Matt, 26 Nov)
-    const auto = open === 'home';
+    const auto = open === 'home'; // Home only; every other page keeps its menu (Matt, 27 Nov: "only go away on the overview dashboard")
     if (auto !== app.classList.contains('hcRailAuto')) { app.classList.toggle('hcRailAuto', auto); if (!auto) app.classList.remove('hcRailOpen'); }
     if (auto) setTimeout(() => centreHome?.(), 250);
     more.querySelectorAll('[data-hc-go]').forEach((b) => b.classList.toggle('active', b.dataset.hcGo === open));

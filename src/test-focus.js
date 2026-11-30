@@ -4213,7 +4213,7 @@ export function mountTestFocus(root, { config, getHass }) {
       const fo = ++order;
       if (favs.length) out.push({ key: 'areafavs:' + page.room.id, wrap: (inner) => dashWrap('tfDash-favs hcAreaFavs', 'areafavs', 'Favourites', true)(inner).replace('<section ', '<section style="order:' + fo + '" '), tiles: favs.map((id) => ({ key: 'fav:' + id, html: deviceRow(id, {}) })) });
     }
-    if (page.key === 'weather') { out.weather = ++order; return out; }
+    if (page.key === 'weather') { out.weather = ++order; [120, 600].forEach((t) => setTimeout(alignWxClock, t)); return out; }
     if (page.demo) return demoPage(out, page.key, order);
     // the section: a room's energy, readings and plants, then its tiles
     const ids = page.ids, name = page.room ? page.room.id : page.key, r = page.room;
@@ -4390,7 +4390,13 @@ export function mountTestFocus(root, { config, getHass }) {
     const now = new Date(), lang = getHass()?.locale?.language || undefined;
     return now.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) + '  ' + now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
   };
-  setInterval(() => { grid?.querySelectorAll('[data-wx-clock]').forEach((c) => { const t = wxClock(); if (c.textContent !== t) c.textContent = t; }); alignHomeClock(); }, 10000);
+  setInterval(() => { grid?.querySelectorAll('[data-wx-clock]').forEach((c) => { const t = wxClock(); if (c.textContent !== t) c.textContent = t; }); alignHomeClock(); alignWxClock(); }, 10000);
+  // the Weather page's time and date end where its cards end (Matt, 27 Nov: "the same date and time… as on the other dashboards")
+  function alignWxClock() {
+    const head = grid?.querySelector('.tfAreaHead'), items = [...(bentoBox?.querySelectorAll('.wbItem:not([hidden])') || [])].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+    if (!head || !items.length || !app.classList.contains('tfWeatherOpen')) return;
+    head.style.setProperty('--wx-clock-end', Math.max(0, Math.round(head.getBoundingClientRect().right - Math.max(...items.map((r) => r.right)))) + 'px');
+  }
   // Home's time and date end where the summaries end (Matt, 26 Nov: "in line with… the end of the summaries, extending
   // right to left")
   /* the weather as an XS tile above Home's time and date, opening the Weather page (Matt, 26 Nov; with or without its

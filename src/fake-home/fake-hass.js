@@ -60,8 +60,9 @@ const TEST_ENTITIES = {
 // A week of fake daily forecast, starting today
 const fakeForecast = () => {
   const now = new Date();
-  const days = [["sunny", 26, 15], ["cloudy", 22, 10], ["rainy", 19, 8], ["partlycloudy", 20, 13], ["sunny", 21, 17], ["partlycloudy", 21, 16], ["snowy", 3, -2]];
-  return days.map(([condition, temperature, templow], i) => ({ datetime: new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12).toISOString(), condition, temperature, templow }));
+  // with rain, its chance and the wind, for the Weather page's Next 7 days options (Labs, 26 Nov)
+  const days = [["sunny", 26, 15, 0, 5, 12], ["cloudy", 22, 10, 0.4, 20, 18], ["rainy", 19, 8, 7.5, 85, 26], ["partlycloudy", 20, 13, 1.2, 30, 20], ["sunny", 21, 17, 0, 5, 10], ["partlycloudy", 21, 16, 0.6, 25, 14], ["snowy", 3, -2, 6, 80, 22]];
+  return days.map(([condition, temperature, templow, precipitation, precipitation_probability, wind_speed], i) => ({ datetime: new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12).toISOString(), condition, temperature, templow, precipitation, precipitation_probability, wind_speed }));
 };
 // Six days of fake hourly forecast from this hour, for the 12-hour sky and the bigger view
 const fakeHourly = () => {
