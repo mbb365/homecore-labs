@@ -87,6 +87,8 @@ The two looks never swap jobs. There is never a separate switch on a tile. Text 
 | Edge | hairline 0.4 (`--line`) |
 | Width | 252 in a column; two to a row inside a card |
 
+**Padding never changes.** A tile keeps 18 on every side at any height. When a tile is shorter or taller than its size, only the space between the head and the controls changes: it shrinks to 8 at the least, and any spare height goes there too, so the controls stay on the bottom edge. This happens inside a card or a coloured section, where tiles are 10 apart instead of 16, so a two-row tile is 130 instead of 136 and that space is 8.
+
 ## 6. Card
 
 | Rule | Value |
@@ -111,12 +113,12 @@ All controls sit in the tile's Space, full width, 14 apart.
 | Stepper (− value +) | 46 | 16 | |
 | Blocks (cover positions) | 46 | 16 | 4 padding, 4 gap |
 | Chips (rooms, presets) | 40 | 16 | padding 0 14, gap 8, Geist 600 14 / 20 |
-| Button | 46 | 16 | padding 0 16, Geist 600 14 / 20 |
+| Button | 46 | 16 | padding 0 16, Geist 600 14 / 20; the control fill with muted text until its action can go ahead, then the bright fill |
 | Pill | 26 | 10 | padding 0 10, Geist 600 12 / 16 |
 | Input / search | 46 | 16 | padding 12 16, Geist 400 16 |
-| Switch | 50 × 28 | full | only in settings rows, on the left of the name |
+| Switch | 42 × 24 | full (16) | knob 20, D-shaped (10 outer, 3 inner), 2 from the side, centred top to bottom; off: line fill, knob in the text colour; on: the accent, knob white in both modes; only in settings rows, on the left of the name |
 
-Control fill is `--tile`, with the hairline. Segments and the stepper's buttons sit 4 inside their track, so their corner is 12.
+Control fill is `--tile`, with the hairline. A button takes the bright fill only when its action can go ahead (a form's main button once its fields are filled); it stays pressable either way, and pressing early says what is missing. Segments and the stepper's buttons sit 4 inside their track, so their corner is 12.
 
 ## 8. Rows
 
@@ -175,9 +177,9 @@ Geist only.
 | `--tile` | controls and inputs inside a tile or card |
 | `--line` | the 0.4 hairline |
 | `--text`, `--muted` | words |
-| `--title` | titles, names and big readings: the text colour in dark mode, a greyer #55504a in light mode, so headings sit back from the body text |
+| `--title` | card titles, tile and row names and big readings: the text colour in dark mode, a greyer #55504a in light mode, so headings sit back from the body text. Big titles (a page's name, a popup's, display text) keep `--text` |
 | `--hc-icon`, `--hc-icon-ink` | icon buttons: neutral grey, glyph in the text colour |
-| `--primary` #03A9F4 | the one accent |
+| `--primary` #03A9F4 | the one accent, the same blue in dark and light mode (no darker light-mode blue) |
 
 Icon buttons are grey everywhere. A light that is on shows its own colour on its icon. Alerts are red. Nothing else is coloured.
 
