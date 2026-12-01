@@ -86,7 +86,7 @@ const TOGGLES = ['switch', 'fan', 'input_boolean', 'automation'];
 // bottom on phones.
 const LOOK_KEY = 'move-assistant-house-look';
 // Settings → Appearance in groups, each named above its card (Matt, 8 Nov)
-const LOOK_GROUPS = [['look', 'Look'], ['house', 'House page'], ['weather', 'Weather']];
+const LOOK_GROUPS = [['look', 'Look'], ['house', 'House page'], ['weather', 'Weather'], ['reset', 'Reset']];
 const MORE_STYLES = [['popup', 'Popup'], ['sheet', 'Sheet']];
 // Settings → Appearance → Long names (Matt, 31 Oct): how a name or state too long for its space shows
 const NAME_STYLES = [['auto', 'Automatic'], ['cut', 'Cut short'], ['wrap', 'Two lines'], ['scroll', 'Scroll']];
@@ -165,6 +165,51 @@ export function mountTestFocus(root, { config, getHass }) {
   const seg = (id, label, attrName, opts) => '<div class="themeChoice" id="' + id + '" role="group" aria-label="' + label + '">' +
     opts.map(([v, t]) => '<button class="wxLayoutBtn" type="button" aria-pressed="false" ' + attrName + '="' + v + '">' + t + '</button>').join('') + '</div>';
   const settingRow = (title, status, control, id) => '<div class="toggleRow"' + (id ? ' id="' + id + '"' : '') + '><div><strong>' + title + '</strong>' + (status ? '<div class="status">' + status + '</div>' : '') + '</div>' + control + '</div>';
+  /* Reset, ported from the leadership demo (6401ab3, Matt, 1 Dec: "a pop-up window that says, are you sure? And then you
+     have to hold down to confirm"): Cancel, or hold to reset; held through, everything Labs keeps in this browser is
+     cleared and it comes back on this same page, Settings, with no load-in, and says so */
+  const RESET_DONE = 'homecore-demo-reset-done';
+  // what Labs keeps: the demo's keys, plus the lab's own (hc-…)
+  const KEPT = /^(homecore|move[-_]assistant|hc-)/;
+  function resetPopup(opener) {
+    app.querySelector('.hcResetBack')?.remove();
+    app.insertAdjacentHTML('beforeend', '<div class="hcSecBack hcResetBack"><div class="hcSecDialog hcSecConfirm" role="alertdialog" aria-modal="true" aria-labelledby="hcResetTitle" aria-describedby="hcResetText">' +
+      '<div class="hcSecConfirmBody"><div class="activityTitle" id="hcResetTitle">Are you sure?</div><p id="hcResetText">Home, your dashboards, the area cards and these settings go back to how Labs began, in this browser.</p></div>' +
+      '<div class="hcLeFoot"><button class="hcLeCancel" type="button" data-reset-cancel>Cancel</button><button class="hcSecHold" type="button" data-reset-hold><span class="hcSecHoldFill"></span><span class="hcSecHoldLabel">Hold to reset</span></button></div></div></div>');
+    const back = app.querySelector('.hcResetBack'), hold = back.querySelector('[data-reset-hold]'), fill = hold.querySelector('.hcSecHoldFill');
+    let run = null;
+    const close = () => { stop(); root.removeEventListener('keydown', onKey, true); back.remove(); opener?.focus?.({ preventScroll: true }); };
+    const go = () => {
+      try { Object.keys(localStorage).filter((k) => KEPT.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (_e) { /* nothing kept */ }
+      try { sessionStorage.setItem(RESET_DONE, String(scrollY)); } catch (_e) { /* no word after */ }
+      location.reload(); // the same page (its address keeps it), with nothing kept
+    };
+    // a timer finishes it (frames only draw the fill, and a hidden page gets none)
+    const start = () => {
+      if (run) return;
+      const t0 = performance.now();
+      hold.classList.add('holding');
+      const step = (now) => { if (!run) return; fill.style.width = Math.min(1, (now - t0) / 1200) * 100 + '%'; run.frame = requestAnimationFrame(step); };
+      run = { done: setTimeout(() => { fill.style.width = '100%'; go(); }, 1200), frame: requestAnimationFrame(step) };
+    };
+    function stop() { if (!run) return; clearTimeout(run.done); cancelAnimationFrame(run.frame); run = null; hold.classList.remove('holding'); fill.style.width = '0%'; }
+    const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); } };
+    root.addEventListener('keydown', onKey, true);
+    hold.addEventListener('pointerdown', (ev) => { if (ev.button !== 0) return; ev.preventDefault(); try { hold.setPointerCapture(ev.pointerId); } catch (_e) { /* (a test) */ } start(); });
+    hold.addEventListener('pointerup', stop); hold.addEventListener('pointercancel', stop); hold.addEventListener('pointerleave', stop);
+    hold.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.repeat) { ev.preventDefault(); start(); } });
+    hold.addEventListener('keyup', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') stop(); });
+    back.addEventListener('click', (ev) => { if (ev.target === back || ev.target.closest('[data-reset-cancel]')) close(); });
+    hold.focus({ preventScroll: true });
+  }
+  // back from a reset: where it was on Settings, and a word that it's done
+  (() => {
+    let at = null;
+    try { at = sessionStorage.getItem(RESET_DONE); } catch (_e) { /* none */ }
+    if (at == null) return;
+    // (the mark stays until the load-in has looked for it, so it knows not to play)
+    setTimeout(() => { try { sessionStorage.removeItem(RESET_DONE); } catch (_e) { /* fine */ } scrollTo(0, Number(at) || 0); toast('Demo reset'); }, 600);
+  })();
   function houseSettings() {
     if (!testFocus || $('housePane')) return;
     const view = $('settingsView');
@@ -190,6 +235,8 @@ export function mountTestFocus(root, { config, getHass }) {
     group('house').insertAdjacentHTML('beforeend', settingRow('Lights', 'How lights show on the house page.', seg('lightsChoice', 'Lights', 'data-lights', [['tile', 'HomeCore tile'], ['dac', 'Dual Axis Controller']]), 'lightsRow') +
       settingRow('Pad', 'What the Dual Axis Controller’s pad sets on its tile.', seg('dacPadChoice', 'Pad', 'data-dac-pad', [['temperature', 'Temperature'], ['colour', 'Colour']]), 'dacPadRow'));
     [rowOf($('hoursChoice')), rowOf($('wxStyleChoice'))].forEach((row) => row && group('weather').appendChild(row));
+    // under the weather, Labs back to how it began (the leadership demo's, Matt, 1 Dec)
+    group('reset').insertAdjacentHTML('beforeend', settingRow('Back to the start', 'Home, your dashboards, the area cards and these settings go back to how Labs began, in this browser.', '<button class="pill" type="button" data-demo-reset>Reset</button>'));
     const pane = $('housePane'), bar = pane.querySelector('.houseTabs'), mark = bar.querySelector('.rubberIndicator');
     new ResizeObserver(() => fitChoices()).observe(pane);
     // the sliding mark under the open tab, as on Move Assistant's settings; placed again whenever the bar shows or resizes
@@ -213,6 +260,7 @@ export function mountTestFocus(root, { config, getHass }) {
       }
       const fav = ev.target.closest('[data-light-fav]');
       if (fav) { toggleStar(fav.dataset.lightFav); return; }
+      if (ev.target.closest('[data-demo-reset]')) { resetPopup(ev.target.closest('[data-demo-reset]')); return; }
       // a light's card on a phone: its tile and pad as choices (the table's lists, as segments)
       const pick = ev.target.closest('[data-light-pick]');
       if (pick) {

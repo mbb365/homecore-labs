@@ -532,3 +532,17 @@
 /* on a dark ground (night) the menu's icons and the words on the page lighter (Matt, 27 Nov: "it needs to be brightened up") */
 #app.hcDemo.hcGroundDark .hcRailBtn:not(.active){color:rgba(255,255,255,.72)}
 #app.hcGroundDark.tfOverview #homeView .tfDashBarRow .tfDash-bar{--text:#ffffff!important;--muted:rgba(255,255,255,.8)!important}
+/* Reset's are-you-sure (ported from the leadership demo, 1 Dec): a small popup on the action card's pattern, 18 in,
+   28 corners; Cancel and a button held to go ahead (it fills as it's held, springs back if let go) */
+.hcSecBack{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45)}
+#app .hcSecDialog.hcSecConfirm{display:flex;flex-direction:column;width:min(360px,100%);gap:14px;padding:18px;border-radius:28px;background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+#app .hcSecConfirm .hcSecConfirmBody{display:grid;gap:6px;padding:0}
+#app .hcSecConfirm .hcSecConfirmBody .activityTitle{font:500 18px/1.2 var(--font-tile);font-style:normal;letter-spacing:-.01em}
+#app .hcSecConfirm .hcSecConfirmBody p{margin:0;color:var(--muted);font:400 14px/20px var(--font)}
+#app .hcSecConfirm .hcLeFoot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#app .hcSecConfirm .hcLeFoot>button{width:100%;min-width:0;min-height:46px;border-radius:16px!important}
+#app .hcLeCancel{padding:0 18px;border:0;background:var(--tile);color:var(--text);font:600 14px/20px var(--font-tile);cursor:pointer}
+#app .hcSecHold{position:relative;overflow:hidden;padding:0 18px;border:0;background:color-mix(in srgb,#d32f2f 16%,var(--card));color:#b71c1c;font:600 14px/20px var(--font-tile);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.hcSecHoldFill{position:absolute;inset:0 auto 0 0;width:0;background:#d32f2f;pointer-events:none}
+.hcSecHoldLabel{position:relative;z-index:1}
+.hcSecHold.holding .hcSecHoldLabel{color:#fff}
