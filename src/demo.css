@@ -546,3 +546,12 @@
 .hcSecHoldFill{position:absolute;inset:0 auto 0 0;width:0;background:#d32f2f;pointer-events:none}
 .hcSecHoldLabel{position:relative;z-index:1}
 .hcSecHold.holding .hcSecHoldLabel{color:#fff}
+/* the toast on HomeCore's tile pattern (ported from the leadership demo, 1b54573; Matt, 1 Dec: "make sure it's the proper
+   home core tile"): 60 tall, 10 in, its tick in a 40 chip with its 16 corners, 12 between, the tile's 24 corners, the
+   message at the tile's 14/20; Undo a control at its end, 40 tall with its corners nesting (24 less 10 = 14) */
+#app.hcDemo .toast.tfToast{min-height:60px;padding:10px 16px 10px 10px;gap:12px;border-radius:var(--r-tile);font:600 14px/20px var(--font-tile)}
+#app.hcDemo .toast.tfToast.withAction{padding-right:10px}
+#app.hcDemo .toast .mvTick{width:40px;height:40px;border-radius:16px}
+#app.hcDemo .toast .mvTick svg{width:24px;height:24px}
+#app.hcDemo .toast .mvToastText{font:600 14px/20px var(--font-tile)}
+#app.hcDemo .toast .toastAction{min-height:40px;margin-left:4px;padding:0 14px;border-radius:14px!important;background:color-mix(in srgb,currentColor 16%,transparent);font:600 14px/20px var(--font-tile);text-decoration:none}

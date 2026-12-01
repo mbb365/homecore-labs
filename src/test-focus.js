@@ -168,7 +168,7 @@ export function mountTestFocus(root, { config, getHass }) {
   /* Reset, ported from the leadership demo (6401ab3, Matt, 1 Dec: "a pop-up window that says, are you sure? And then you
      have to hold down to confirm"): Cancel, or hold to reset; held through, everything Labs keeps in this browser is
      cleared and it comes back on this same page, Settings, with no load-in, and says so */
-  const RESET_DONE = 'homecore-demo-reset-done';
+  const RESET_DONE = 'homecore-demo-reset-done', RESET_UNDO = 'homecore-demo-reset-undo';
   // what Labs keeps: the demo's keys, plus the lab's own (hc-…)
   const KEPT = /^(homecore|move[-_]assistant|hc-)/;
   function resetPopup(opener) {
@@ -180,8 +180,13 @@ export function mountTestFocus(root, { config, getHass }) {
     let run = null;
     const close = () => { stop(); root.removeEventListener('keydown', onKey, true); back.remove(); opener?.focus?.({ preventScroll: true }); };
     const go = () => {
-      try { Object.keys(localStorage).filter((k) => KEPT.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (_e) { /* nothing kept */ }
-      try { sessionStorage.setItem(RESET_DONE, String(scrollY)); } catch (_e) { /* no word after */ }
+      // what's cleared is kept aside for this visit, so the toast's Undo can put it back (Matt, 1 Dec)
+      try {
+        const was = {};
+        Object.keys(localStorage).filter((k) => KEPT.test(k)).forEach((k) => { was[k] = localStorage.getItem(k); localStorage.removeItem(k); });
+        sessionStorage.setItem(RESET_UNDO, JSON.stringify(was));
+      } catch (_e) { /* nothing kept */ }
+      try { sessionStorage.setItem(RESET_DONE, JSON.stringify({ y: scrollY })); } catch (_e) { /* no word after */ }
       location.reload(); // the same page (its address keeps it), with nothing kept
     };
     // a timer finishes it (frames only draw the fill, and a hidden page gets none)
@@ -208,7 +213,29 @@ export function mountTestFocus(root, { config, getHass }) {
     try { at = sessionStorage.getItem(RESET_DONE); } catch (_e) { /* none */ }
     if (at == null) return;
     // (the mark stays until the load-in has looked for it, so it knows not to play)
-    setTimeout(() => { try { sessionStorage.removeItem(RESET_DONE); } catch (_e) { /* fine */ } scrollTo(0, Number(at) || 0); toast('Demo reset'); }, 600);
+    let mark = {};
+    try { mark = JSON.parse(at) || {}; } catch (_e) { /* an old mark: its scroll alone */ }
+    if (typeof mark === 'number') mark = { y: mark };
+    setTimeout(() => {
+      try { sessionStorage.removeItem(RESET_DONE); } catch (_e) { /* fine */ }
+      scrollTo(0, Number(mark.y) || 0);
+      if (mark.undone) { toast('Reset undone'); return; }
+      // Demo reset stays 4 s with Undo: what was cleared goes back, and it comes back here once more, as it was
+      const undo = () => {
+        try {
+          const kept = sessionStorage.getItem(RESET_UNDO);
+          if (kept == null) return; // past its 4 s: the reset stands
+          const was = JSON.parse(kept);
+          Object.entries(was).forEach(([k, v]) => localStorage.setItem(k, v));
+          sessionStorage.removeItem(RESET_UNDO);
+          sessionStorage.setItem(RESET_DONE, JSON.stringify({ y: scrollY, undone: true }));
+        } catch (_e) { /* nothing to put back */ }
+        location.reload();
+      };
+      toast('Demo reset', undo, 4000);
+      // past the 4 s, the reset stands
+      setTimeout(() => { if (!$('toast')?.classList.contains('withAction')) try { sessionStorage.removeItem(RESET_UNDO); } catch (_e) { /* fine */ } }, 4300);
+    }, 600);
   })();
   function houseSettings() {
     if (!testFocus || $('housePane')) return;
@@ -2985,7 +3012,7 @@ export function mountTestFocus(root, { config, getHass }) {
      anything; they save as they're made */
   let toastTimer = 0;
   toaster.show = (message) => toast(message); // the shell's messages (Add to the list) use it too
-  function toast(message, undo = null) {
+  function toast(message, undo = null, stay = 0) {
     const el = $('toast');
     if (!el) return;
     toastBody(el, message); // the Motion Lab's confirmation: a tick, the message at 18
@@ -3002,7 +3029,7 @@ export function mountTestFocus(root, { config, getHass }) {
     el.classList.toggle('withAction', Boolean(undo));
     toastIn(el);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show', 'withAction'), undo ? 5000 : M.confirm.stay);
+    toastTimer = setTimeout(() => el.classList.remove('show', 'withAction'), stay || (undo ? 5000 : M.confirm.stay));
   }
   /* ---------- tooltips (Matt, 29 Oct: a HomeCore rule) ----------
      Text cut short with "…" shows all of it in a tooltip, by the mouse or keyboard focus (not touch): the first after
