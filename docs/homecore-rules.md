@@ -85,7 +85,7 @@ The two looks never swap jobs. There is never a separate switch on a tile. Text 
 | One-row tile (XS) | padding 8 all round (56 = 8 + 40 + 8), so its corner 24 = the icon's 16 + 8 |
 | Gap between head and controls, and between controls | 12 |
 | Background | card colour (`--card`) |
-| Edge | hairline 0.4 (`--line`) |
+| Edge | none (cards keep the 0.4 hairline) |
 | Width | 252 in a column; two to a row inside a card |
 
 **Padding never changes with height.** A tile keeps the same padding on every side at any height: 16, or 12 inside a card or coloured section. When a tile is shorter or taller than its size, only the space between the head and the controls changes: it shrinks to 8 at the least, and any spare height goes there too, so the controls stay on the bottom edge. This happens inside a card or a coloured section, where tiles are 12 apart instead of 16, so a two-row tile is 124 instead of 128; with padding 12 there, the head and a control are 14 apart.
