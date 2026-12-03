@@ -13,7 +13,7 @@ Size changes how much space there is. Width changes how many columns it takes. N
 
 Two families, each with one rule:
 
-- **Tile**: nests inside cards. Corner 28, padding 16 (12 inside a card or coloured section).
+- **Tile**: nests inside cards. Corner 28, padding 16.
 - **Card**: holds tiles. Corner 36, padding 12.
 
 Never mix the two rules.
@@ -81,14 +81,14 @@ The two looks never swap jobs. There is never a separate switch on a tile. Text 
 | Rule | Value |
 |---|---|
 | Corner | 28 |
-| Padding | 16 all round; 12 inside a card or coloured section |
+| Padding | 16 all round, inside a card too |
 | One-row tile (XS) | padding 8 all round (56 = 8 + 40 + 8), so its corner 24 = the icon's 16 + 8 |
 | Gap between head and controls, and between controls | 12 |
 | Background | card colour (`--card`) |
 | Edge | none (cards keep the 0.4 hairline) |
 | Width | 252 in a column; two to a row inside a card |
 
-**Padding never changes with height.** A tile keeps the same padding on every side at any height: 16, or 12 inside a card or coloured section. When a tile is shorter or taller than its size, only the space between the head and the controls changes: it shrinks to 8 at the least, and any spare height goes there too, so the controls stay on the bottom edge. This happens inside a card or a coloured section, where tiles are 12 apart instead of 16, so a two-row tile is 124 instead of 128; with padding 12 there, the head and a control are 14 apart.
+**Padding never changes with height.** A tile keeps 16 on every side at any height, wherever it sits. When a tile is shorter or taller than its size, only the space between the head and the controls changes: it shrinks to 8 at the least, and any spare height goes there too, so the controls stay on the bottom edge. A two-row tile is 128 on the page (head and control 12 apart) and 124 inside a card or coloured section, where tiles are 12 apart, so the head and control are 8 apart.
 
 ## 6. Card
 
