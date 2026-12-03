@@ -676,7 +676,7 @@ button.tfAreaIcon{cursor:pointer}
 /* the room's name as big as a card's title (Matt, 18 Nov: "the same size as the other headers for cards") */
 #app .tfRoomTile>.tfActionHead .tfName>.activityRowName{font:500 18px/1.2 var(--font-tile);letter-spacing:-.01em}
 .tfRoomTile:not([data-rows="1"]) :is(.tfRoomDevices,.tfRoomHeads){margin-top:auto}
-.tfRoomSub{overflow:hidden;color:var(--muted);font:400 16px/19px var(--font);white-space:nowrap;text-overflow:ellipsis}
+.tfRoomSub{overflow:hidden;color:var(--text);font:400 16px/1.15 var(--font);letter-spacing:-.02em;white-space:nowrap;text-overflow:ellipsis}
 .tfRoomDevices{display:flex;gap:12px}
 .tfRoomDevices .tfIcon{border:0;padding:0;background:var(--hc-icon-soft);color:var(--text);cursor:pointer} /* faint: an icon on its own opens (Matt, 20 and 21 Nov) */
 .tfRoomDevices .tfIcon.on[data-light]{background:var(--light-soft);color:var(--light-ink)}
@@ -713,9 +713,9 @@ button.tfAreaIcon{cursor:pointer}
    head as well */
 :is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-cols="1"][data-rows="2"]{gap:8px}
 :is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-cols="1"][data-rows="2"] .tfActionHead .activityRowMeta{display:none}
-:is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-cols="1"][data-rows="2"] .tfRoomReading{gap:2px}
+:is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-cols="1"][data-rows="2"] .tfRoomReading{gap:0;margin:auto 0 .8px}
 :is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-cols="1"][data-rows="2"] .tfRoomBig{font-size:32px;line-height:32px;letter-spacing:-.64px}
-:is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-cols="1"][data-rows="2"] .tfRoomSub{display:block;font-size:14px;line-height:18px}
+:is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-cols="1"][data-rows="2"] .tfRoomSub{display:block}
 .tfRoomDevName{display:flex;flex-direction:column;min-width:0}
 .tfRoomDevName>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 :is(#app.tfBoard,#app .hcAceCard) .tfRoomTile[data-rows="1"]:not([data-cols="1"]){flex-direction:row;align-items:center;gap:12px}
