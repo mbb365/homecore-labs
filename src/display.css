@@ -669,7 +669,7 @@ button.tfAreaIcon{cursor:pointer}
 .tfRoomTile{cursor:pointer}
 .tfRoomInline,.tfRoomSub{display:none}
 .tfRoomReading{display:flex;flex-direction:column;align-items:flex-start;align-self:flex-start;gap:4px;min-width:0;max-width:100%;padding:0;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
-.tfRoomBig{overflow:hidden;color:var(--text);font:500 36.8px/36.8px var(--font-tile);letter-spacing:-.74px;white-space:nowrap;text-overflow:ellipsis}
+.tfRoomBig{overflow:hidden;color:var(--text);font:300 36.8px/36.8px var(--font-tile);letter-spacing:-.74px;white-space:nowrap;text-overflow:ellipsis}
 /* the big reading just under the name, 20% smaller (Matt, 17 Nov: "line up the large data point"); the devices stay at
    the foot */
 .tfRoomTile>.tfActionHead{margin-bottom:0}
