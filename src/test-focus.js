@@ -1679,7 +1679,7 @@ export function mountTestFocus(root, { config, getHass }) {
     ]);
     // edit mode's old choices (sections, order, sizes…) are left behind: the page is laid out as Home Assistant has it
     const v = mine?.value || {};
-    prefs = { favourites: v.favourites ?? null, sources: v.sources, hiddenSums: v.hiddenSums, shownSums: v.shownSums, home: v.home, dash: v.dash, labDash: v.labDash ?? v.dash, named: v.named, favHidden: v.favHidden, suggest: v.suggest, favSeeded: v.favSeeded, areaOrder: v.areaOrder, areaMains: v.areaMains, areaCards: v.areaCards };
+    prefs = { favourites: v.favourites ?? null, sources: v.sources, hiddenSums: v.hiddenSums, shownSums: v.shownSums, home: v.home, dash: v.dash, labDash: v.labDash ?? null, named: v.named, favHidden: v.favHidden, suggest: v.suggest, favSeeded: v.favSeeded, areaOrder: v.areaOrder, areaMains: v.areaMains, areaCards: v.areaCards };
     // Dashboards starts empty, once (Matt, 26 Nov: "custom dashboards, remove everything and just have a note"): everything
     // but its name hidden, no tiles; what's added from then on stays
     if (!v.dashEmpty26) { prefs = { ...prefs, dash: { cells: {}, spans: {}, opts: {}, hidden: Object.keys(BOARD_NAMES).filter((k) => k !== 'title'), tiles: [], known: NEW_CARDS }, dashEmpty26: true }; savePrefs(); }
@@ -2256,7 +2256,9 @@ export function mountTestFocus(root, { config, getHass }) {
     if (d.sumsOff) d = { ...d, hidden: [...d.hidden, 'sums'] }; // the summaries switched off in the edit tray
     const alt = d.byPegs?.[dashCols()];
     if (alt) d = { ...d, cells: alt.cells || d.cells, spans: alt.spans || d.spans };
-    if (AREAS_LAB) d = { ...d, cells: {} }; // the lab lays its areas out from the top left, in order
+    // the lab lays its areas out from the top left, in order, and hides nothing: its mode picks what shows. (It used to
+    // start from Dashboards' saved layout, which hides every card, so after a reload it was only its title: Matt, 3 Dec)
+    if (AREAS_LAB) return { ...d, cells: {}, hidden: [] };
     const fresh = NEW_CARDS.filter((k) => !(d.known || []).includes(k) && !d.hidden.includes(k));
     return fresh.length ? { ...d, hidden: [...d.hidden, ...fresh] } : d;
   };
