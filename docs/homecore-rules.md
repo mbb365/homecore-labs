@@ -124,7 +124,7 @@ Control fill is `--tile`, with the hairline. A button takes the bright fill only
 
 ## 8. Rows
 
-A row is a head laid flat: icon button 40, name, then the value on the right. Height 56: padding 8 above and below a 40 icon, 12 at the sides; gap 12, corner 24. Rows live inside cards (favourites, readings, activity) and in lists. In a Wide card rows run two per line, so four favourites make an M card and six summaries a card of three lines. A card of rows shows its title by default (Favourites). The summaries strip is the exception: it never has one. On a phone the summaries and favourites are each one full-width card of rows, two per line. Tables have no card: they sit on the page, 56 per row, 24 in, cells 12 apart, a 0.4 hairline between rows.
+A row is a head laid flat: icon button 40, name, then the value on the right. Height 56: padding 8 above and below a 40 icon, 12 at the sides; gap 12, corner 24. Rows live inside cards (favourites, readings, activity) and in lists. Inside a card, rows are 8 apart in both directions (favourites, summaries, phone and desktop); rows in a plain list touch. In a Wide card rows run two per line, so four favourites make an M card and six summaries a card of three lines. A card of rows shows its title by default (Favourites). The summaries strip is the exception: it never has one. On a phone the summaries and favourites are each one full-width card of rows, two per line. Tables have no card: they sit on the page, 56 per row, 24 in, cells 12 apart, a 0.4 hairline between rows.
 
 ## 9. Popups
 
@@ -158,7 +158,7 @@ Geist only.
 
 | Style | Value |
 |---|---|
-| Display (page title, big numbers) | 52 / 1.05, 800, −0.055em (46 on phones) |
+| Display (page title, big numbers) | 52 / 1.05, 800, −0.055em (36 / 1 on phones) |
 | Popup title | 22 / 1, 500 italic, −0.03em |
 | Card title | 18 / 1.1, 500 italic, −0.02em |
 | Section label | 18 / 1.2, 400, −0.01em (16 on phones) |
