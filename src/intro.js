@@ -97,27 +97,24 @@ export function playIntro(root, app, c = INTRO) {
         l.style.animationDelay = j.delays[i] + 'ms';
       }));
     };
-    // first the greeting, then the house's name (Matt, 17 Nov)
+    // no words warping in letter by letter (Matt, 3 Dec: "just tacky"; the leadership demo's 4b96059): the house's name
+    // fades in whole, then the greeting last of all, once the blue has faded and the cards are in
     const title = [...root.querySelectorAll('#homeView .tfDashTitle')].find(inView), greet = title?.querySelector('.tfGreeting');
     const greetNodes = greet ? textsOf(greet) : [], nameNodes = title ? textsOf(title, greet) : [];
     const t = introTimes(c, greetNodes.reduce((n, x) => n + x.nodeValue.length, 0), nameNodes.reduce((n, x) => n + x.nodeValue.length, 0));
-    spin(greetNodes, c.greetStart, c.greetStagger);
-    spin(nameNodes, t.nameStart, c.nameStagger);
+    const greetAt = Math.round(Math.max(c.skyHold + c.skyFade, t.lastCard + c.cardDur * 0.6));
+    if (title) { title.style.setProperty('--intro-name-d', t.nameStart + 'ms'); title.style.setProperty('--intro-greet-d', greetAt + 'ms'); }
+    const greetEnd = greetAt + c.letterDur;
     // then the cards fade up one after another, top to bottom, left to right
     const at = (el) => el.getBoundingClientRect();
     cards = [...root.querySelectorAll(CARDS)].filter(inView).sort((a, b) => at(a).top - at(b).top || at(a).left - at(b).left);
     cards.forEach((el, i) => el.style.setProperty('--intro-d', Math.round(t.cardStart + Math.min(i * c.cardStagger, c.cardSpread)) + 'ms'));
-    // each card's words spin in with it
-    root.querySelectorAll(c.words === 'all' ? ALL : NAMES).forEach((el) => {
-      const card = el.closest(CARDS);
-      if (!card || !inView(el) || el.closest('.hcIntroWord') || el.querySelector('.hcIntroWord')) return;
-      spin(textsOf(el), (parseInt(card.style.getPropertyValue('--intro-d'), 10) || t.cardStart) + c.letterAfter, c.letterStagger, c.letterSpread);
-    });
+    // (a card's words come in with it as it fades up: no letters spinning in)
     lay();
     void app.offsetWidth; // a replay starts its animations again
     app.classList.add('hcIntroGo');
     // done: the words back to plain text, the sky gone
-    timers.push(setTimeout(end, t.end + 100));
+    timers.push(setTimeout(end, Math.max(t.end, greetEnd) + 100));
   };
   stop = end;
   // once the page has placed its cards, so they're where they'll stay (Home and the custom dashboard both give each
@@ -141,22 +138,12 @@ export function playCardsIn(app, cards, c = INTRO) {
     '--intro-letter-dur': c.letterDur + 'ms', '--intro-letter-ease': EASES[c.letterEase], '--intro-lrise': c.letterRise / 100 + 'em',
     '--intro-rx': c.letterAxis === 'X' ? c.letterTurn + 'deg' : '0deg', '--intro-ry': c.letterAxis === 'Y' ? c.letterTurn + 'deg' : '0deg' };
   Object.entries(v).forEach(([k, x]) => app.style.setProperty(k, x));
-  const timers = [], undo = [], jobs = [];
-  const textsOf = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = []; for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.trim()) out.push(n); return out; };
+  const timers = [], undo = [];
   const at = (el) => el.getBoundingClientRect();
   const list = [...cards].filter((el) => at(el).width && at(el).bottom > 0 && at(el).top < innerHeight).sort((a, b) => at(a).top - at(b).top || at(a).left - at(b).left);
   list.forEach((el, i) => { el.style.setProperty('--intro-d', Math.round(Math.min(i * c.cardStagger * 0.5, c.cardSpread)) + 'ms'); el.classList.add('hcCardIn'); });
-  list.forEach((card) => card.querySelectorAll(NAMES).forEach((el) => {
-    if (el.closest('.hcIntroWord')) return;
-    let k = 0; const from = (parseInt(card.style.getPropertyValue('--intro-d'), 10) || 0) + Math.round(c.letterAfter * 0.5);
-    textsOf(el).forEach((n) => jobs.push({ n, delays: [...n.nodeValue].map(() => Math.round(from + Math.min(k++ * c.letterStagger, c.letterSpread))) }));
-  }));
-  const rng = document.createRange();
-  jobs.forEach((j) => { const len = j.n.nodeValue.length; j.at = []; for (let i = 0; i <= len; i++) { if (i < len) { rng.setStart(j.n, i); rng.setEnd(j.n, i + 1); const b = rng.getBoundingClientRect(); j.at.push({ x: b.left, y: b.top }); } else { rng.setStart(j.n, len - 1); rng.setEnd(j.n, len); const b = rng.getBoundingClientRect(); j.at.push({ x: b.right, y: b.top }); } } });
-  jobs.forEach((j) => { j.wrap = document.createElement('span'); j.wrap.className = 'hcIntroWord'; j.letters = [...j.n.nodeValue].map((ch) => { const l = document.createElement('span'); l.className = 'hcIntroSplit'; l.textContent = ch; j.wrap.appendChild(l); return l; }); j.n.replaceWith(j.wrap); const { n, wrap } = j; undo.push(() => { if (wrap.isConnected) wrap.replaceWith(document.createTextNode(n.nodeValue)); }); });
-  jobs.forEach((j) => { j.w = j.letters.map((l) => l.getBoundingClientRect().width); });
-  jobs.forEach((j) => j.letters.forEach((l, i) => { const a = j.at[i], b = j.at[i + 1]; if (Math.abs(b.y - a.y) < 2) l.style.marginRight = (b.x - a.x - j.w[i]).toFixed(2) + 'px'; l.className = 'hcIntroLetter'; l.style.animationDelay = j.delays[i] + 'ms'; }));
+  // (their words come in with them: no letters warping in, Matt, 3 Dec: "just tacky")
   const end = () => { timers.forEach(clearTimeout); undo.forEach((f) => f()); list.forEach((el) => { el.classList.remove('hcCardIn'); el.style.removeProperty('--intro-d'); }); stopCards = null; };
   stopCards = end;
-  timers.push(setTimeout(end, c.cardSpread + c.cardDur + c.letterDur + 200));
+  timers.push(setTimeout(end, c.cardSpread + c.cardDur + 200));
 }

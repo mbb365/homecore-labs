@@ -555,3 +555,8 @@
 #app.hcDemo .toast .mvTick svg{width:24px;height:24px}
 #app.hcDemo .toast .mvToastText{font:600 14px/20px var(--font-tile)}
 #app.hcDemo .toast .toastAction{min-height:40px;margin-left:4px;padding:0 14px;border-radius:14px!important;background:color-mix(in srgb,currentColor 16%,transparent);font:600 14px/20px var(--font-tile);text-decoration:none}
+/* the load-in's words fade in whole, no warp letter by letter (Matt, 3 Dec: "just tacky"; the leadership demo's, 30 Nov):
+   Home's name when its turn comes, the greeting last of all */
+@keyframes hcIntroFade{from{opacity:0}to{opacity:1}}
+#app.hcIntroGo #homeView .tfDashTitle{animation:hcIntroFade var(--intro-letter-dur,1s) ease var(--intro-name-d,900ms) both}
+#app.hcIntroGo #homeView .tfDashTitle .tfGreeting{animation:hcIntroFade var(--intro-letter-dur,1s) ease var(--intro-greet-d,2400ms) both}
