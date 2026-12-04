@@ -17,7 +17,7 @@ const migrate = (v) => {
   if (!v.dyn26) { if (!v.bg || v.bg === 'theme') v.bg = 'dynamic'; v.dyn26 = true; }
   return v;
 };
-/* soft gradient backgrounds with a dark grain over them (Matt, 26 Nov: "a couple of very soft gradients themed backgrounds
+/* soft gradient backgrounds (no grain since 4 Dec, Matt: "remove the grain"; first asked for 26 Nov: "a couple of very soft gradients themed backgrounds
    as defaults… lots of dark textures… grainy"): three washes and the ground under them. Dynamic picks one by the time of
    day where you are: Dawn 5 to 8, Day 8 to 17, Dusk 17 to 21, Night after */
 const GRADS = {
@@ -27,8 +27,7 @@ const GRADS = {
   night: { name: 'Night', c: ['#2d3556', '#3f3556', '#141a2b'], g: '#252a3e', light: true },
 };
 const dynGrad = () => { const h = new Date().getHours(); return h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 21 ? 'dusk' : 'night'; };
-const GRAIN = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'220\' height=\'220\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.9\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix values=\'0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .45 -.2\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")';
-const gradBg = (k) => { const { c, g } = GRADS[k]; return GRAIN + ' 0 0/220px 220px,radial-gradient(120% 90% at 8% 0%,' + c[0] + ',transparent 62%),radial-gradient(110% 90% at 100% 18%,' + c[1] + ',transparent 60%),radial-gradient(120% 100% at 45% 110%,' + c[2] + ',transparent 66%),' + g; };
+const gradBg = (k) => { const { c, g } = GRADS[k]; return 'radial-gradient(120% 90% at 8% 0%,' + c[0] + ',transparent 62%),radial-gradient(110% 90% at 100% 18%,' + c[1] + ',transparent 60%),radial-gradient(120% 100% at 45% 110%,' + c[2] + ',transparent 66%),' + g; };
 const INK = { dark: ['#26221e', '#6a625a'], light: ['#d9d9d9', '#969696'] };
 // everything painted in the card colour (every rule with background: var(--card), --card2, --modal or --group-bg), so
 // the text in any of them follows the card; Settings' .card is only a wrapper on the background, so it doesn't count

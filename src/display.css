@@ -1601,8 +1601,9 @@ button.tfAreaIcon{cursor:pointer}
 #app :is(.tfAction,.card,.tfRoomTile,.wbCard,.tfMore,.tfDashCard){--hc-icon-soft:color-mix(in srgb,var(--text) 9%,transparent)}
 
 /* ---- 26 Nov, Matt's pass on the dynamic background ---- */
-/* the rail's icons keep the theme's grey whatever the background (not the page's white at dusk) */
-#app.hcDemo .hcRailBtn:not(.active){color:var(--color-text-muted,#6a625a)}
+/* the rail's icons keep the theme's text colour whatever the background (not the page's white at dusk); the same black as
+   everything else, not the grey (Matt, 4 Dec) */
+#app.hcDemo .hcRailBtn:not(.active){color:var(--color-text-primary,#26221e)}
 /* a page's back button: the faint chip, as Home's weather icon, so it still reads as a button */
 #app :is(.tfAreaHead .back,#settingsBack,.settingsHeader>.back){width:40px;height:40px;border-radius:12px!important;background:color-mix(in srgb,var(--text) 10%,transparent);color:color-mix(in srgb,var(--text) 80%,transparent);box-shadow:none}
 #app :is(.tfAreaHead .back,#settingsBack,.settingsHeader>.back):hover{background:color-mix(in srgb,var(--text) 16%,transparent)}
