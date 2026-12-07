@@ -1365,11 +1365,9 @@ button.tfAreaIcon{cursor:pointer}
 .hcAceCard>.tfRoomTile{height:100%;box-sizing:border-box;cursor:default}
 .hcAceCard [data-slot]{cursor:grab;touch-action:pan-y}
 .hcAceDragging,.hcAceDragging *{cursor:grabbing!important;user-select:none}
-.hcSlotEmpty{border:0;padding:0;background:none;box-shadow:inset 0 0 0 1.5px var(--line);outline:1.5px dashed color-mix(in srgb,var(--text) 35%,transparent);outline-offset:-6px;color:inherit}
 .hcAceCard .tfRoomHeads>.hcSlotEmpty{margin:0}
 .hcSlotMain{display:block;width:100%;min-height:72px;margin:var(--ha-space-2) 0;border-radius:20px}
 .hcAceCard .tfRoomHeads{gap:0}
-.hcAceCard :is(.hcPicked,.hcOver),.hcAcePicking .hcAceCard [data-slot]:hover{outline:2px solid var(--primary);outline-offset:-2px;border-radius:20px}
 .hcAceList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--ha-space-4);align-items:start;border-radius:var(--r-card)}
 .hcAceList.hcOver{outline:2px dashed var(--primary);outline-offset:4px}
 .hcAceGroup .activityRows{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ha-space-1)}
@@ -1772,3 +1770,89 @@ button.tfAreaIcon{cursor:pointer}
 /* the overview's type, option D (Matt, 3 Dec; the HomeCore demo's 33b794a): the clock, date and weather in the greeting's
    weight (500), and area names and card titles at the greeting's size and weight, 20 / 500 */
 #app #homeView :is(.activityTitle,.tfRoomTile>.tfActionHead .tfName>.activityRowName){font:500 20px/1.2 var(--font-tile);letter-spacing:0}
+
+/* Edit area card as a popup, its pickers and its own Large callouts and Device icons, and Home's Large callouts and
+   Device icons (from the HomeCore demo at 7eefcde, 7 Dec; Matt: "move this to labs") */
+/* an empty space: one dashed line, its corner the card's nested one (it was a solid ring with a dashed one inside it: Matt, 7 Dec) */
+.hcSlotEmpty{box-sizing:border-box;border:1.5px dashed color-mix(in srgb,var(--text) 30%,transparent);padding:0;background:none;box-shadow:none;outline:0;color:inherit}
+.hcAceCard :is(.hcPicked,.hcOver),.hcAcePicking .hcAceCard [data-slot]:hover{outline:2px solid var(--primary);outline-offset:4px}
+/* a space's picker open (or reached by keyboard) outlines its space on the card, so it's clear which one it fills (Matt, 4 Dec:
+   "when I click on the selection section it should highlight the section on the card that it relates to") */
+.hcAce:has([data-ace-open="main"]:is([aria-expanded="true"],:focus-visible)) .hcAceCard [data-slot="main"],.hcAce:has([data-ace-open="0"]:is([aria-expanded="true"],:focus-visible)) .hcAceCard [data-slot="0"],.hcAce:has([data-ace-open="1"]:is([aria-expanded="true"],:focus-visible)) .hcAceCard [data-slot="1"],.hcAce:has([data-ace-open="2"]:is([aria-expanded="true"],:focus-visible)) .hcAceCard [data-slot="2"],.hcAce:has([data-ace-open="3"]:is([aria-expanded="true"],:focus-visible)) .hcAceCard [data-slot="3"]{outline:2px solid var(--primary);outline-offset:4px}
+/* the outlines go round each space with 4 to spare, not inside it, their corners following the space's (Matt, 4 Dec: "the
+   highlight boxes are too small"); the big reading's space spans the card, not only its words */
+#app .hcAceCard [data-slot="main"]{align-self:stretch}
+.hcInfoField{display:grid;gap:var(--ha-space-2)}
+.hcInfoFieldLabel{color:var(--muted);font:400 12px/16px var(--font)}
+.hcInfoFieldBox{display:flex;align-items:center;gap:var(--ha-space-3);min-height:44px;padding:0 var(--ha-space-4);border-radius:16px;background:var(--tile);box-shadow:var(--hc-hair-all)}
+.hcInfoFieldBox:focus-within{outline:2px solid var(--primary);outline-offset:-1px}
+#app .hcInfoInput{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;color:var(--text);font:400 16px/20px var(--font);outline:none;appearance:none;-webkit-appearance:none}
+#app .hcInfoInput::placeholder{color:var(--muted);opacity:1}
+#app .hcInfoInput[readonly]{color:var(--muted)}
+#app select.hcInfoInput{cursor:pointer}
+.hcInfoFieldIcon{flex:none;width:28px;height:28px}
+#app .hcInfoToggle{padding:var(--ha-space-3) var(--ha-space-3);border-radius:16px;background:var(--tile)}
+.hcInfoToggle strong{font-weight:500}
+/* the head's buttons (Close, Back, History, Settings, the menu) are squircles, not circles (Matt, 26 Nov): the icon chip's
+   shape, their corners nesting in the popup's (its 34 less its 20 = 14); a soft fill on hover, as a chip's */
+#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack{border-radius:14px!important;transition:background .15s ease}
+#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack:hover{background:var(--tile)}
+#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack:focus-visible{outline:2px solid var(--primary,#03a9f4);outline-offset:0}
+#app .hcAceBack{grid-column:1/-1;flex:0 0 100%}
+/* the popup's shade fills the window: it sits in the area page's grid, whose rule sets each item to the top of its row,
+   and that shrank the shade to the popup's own height (Matt, 7 Dec: "the background opens up at half way") */
+#app .grid>.hcSecBack.hcAceBack{align-self:stretch;justify-self:stretch}
+#app .hcAceDialog{gap:0}
+#app .hcAceDialog .hcAceList{display:flex;flex-direction:column;gap:var(--ha-space-4);grid-template-columns:none}
+.hcAceGroupName{margin:0 0 var(--ha-space-2) var(--ha-space-1);color:var(--muted);font:500 13px/18px var(--font-tile)}
+#app .hcAceDialog .hcAcePreview{gap:var(--ha-space-3)}
+.hcAceIdea{margin:0;color:#e07b00;font:italic 500 14px/20px var(--font)}
+/* the area page's note and the editor's idea line: orange, italic, light, no pill (Matt, 26 Nov) */
+#app .hcAreaNote,#app .hcAceIdea{padding:0;border-radius:0;background:none;color:#e07b00;font:italic 300 14px/20px var(--font)}
+#app :is(.tfMore,.tfMoreSide,.hcSecDialog,.hcSumsPop,.hcDrawerPanel,.wbPopupBox){outline:1px solid color-mix(in srgb,var(--text) 16%,transparent);outline-offset:-1px}
+/* the editor's head: "This is an idea" at its right; its left a picker for each space (Matt, 26 Nov) */
+#app .hcAceDialog .hcLeHead .hcAceIdea{flex:none;margin-right:var(--ha-space-2)}
+#app .hcAceDialog .hcAceFields{gap:var(--ha-space-4)}
+#app .hcAceDialog .hcAcePreview{justify-content:flex-start}
+#app .hcAceDialog .hcAceHint+.hcAceHint{margin-top:var(--ha-space-1)}
+#app .hcAceDialog option:disabled{color:var(--muted)}
+/* a space's picker: its button, and its list dropping from it (Home Assistant's entity picker, in HomeCore's look) */
+#app .hcAceDialog .hcAceFields{overflow:visible}
+.hcAcePick{position:relative}
+/* each space's picker is a field, as Design 01's Fields rule: 44 tall, corner 16, the 0.4 hairline, its label above
+   at 12 with 8 between, fields 16 apart, the blue ring on focus (Matt, 4 Dec: "where is the design or rules?!") */
+#app .hcAcePickBtn{display:flex;align-items:center;justify-content:space-between;gap:var(--ha-space-2);width:100%;height:44px;padding:0 var(--ha-space-3) 0 var(--ha-space-4);border-radius:16px!important;background:var(--tile);box-shadow:var(--hc-hair-all);text-align:left;cursor:pointer}
+#app .hcAcePickBtn:hover{background:color-mix(in srgb,var(--text) 6%,var(--tile))}
+#app .hcAcePickBtn:focus-visible,#app .hcAcePickBtn[aria-expanded="true"]{outline:none;box-shadow:inset 0 0 0 1px var(--primary)}
+#app .hcAcePickBtn>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .hcAcePickBtn>svg{flex:none;width:18px;height:18px;rotate:90deg;color:var(--muted);transition:rotate .15s ease}
+#app .hcAcePickBtn[aria-expanded="true"]>svg{rotate:-90deg}
+.hcAceMenu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;max-height:300px;overflow:auto;padding:var(--ha-space-2);border-radius:calc(var(--r-card) - 12px);background:var(--card);box-shadow:var(--hc-hair-all),0 10px 30px rgba(0,0,0,.25)}
+.hcAceMenu.up{top:auto;bottom:calc(100% + 6px)}
+.hcAceMenu[hidden]{display:none}
+.hcAceMenu .hcAceGroupName{margin:var(--ha-space-2) var(--ha-space-3) var(--ha-space-1)}
+#app .hcAceOpt{flex:none;min-height:40px;padding:0 var(--ha-space-3);border:0;border-radius:14px!important;background:none;color:var(--text);font:400 14px/20px var(--font);text-align:left;cursor:pointer}
+#app .hcAceOpt:hover,#app .hcAceOpt:focus-visible{background:var(--tile)}
+#app .hcAceOpt[aria-selected="true"]{background:color-mix(in srgb,var(--primary) 14%,transparent);font-weight:500}
+#app .hcAceOpt[aria-disabled="true"]{color:var(--muted);opacity:.5;cursor:default;background:none}
+/* Edit Home page → Large callouts off (Matt, 7 Dec: "removes the large call out datapoints from the area tiles and keeps
+   them all uniform"): no area card on Home has the big reading; each has its reading small under its name, as the wide
+   ones do, and its devices at its foot */
+#app.tfOverview.hcNoCallouts #homeView .tfRoomTile:not([data-own-callouts]) .tfRoomReading{display:none!important}
+#app.tfOverview.hcNoCallouts #homeView .tfRoomTile:not([data-own-callouts]) .tfActionHead .activityRowMeta{display:block!important}
+#app.tfOverview.hcNoCallouts #homeView .tfRoomTile:not([data-own-callouts]) .tfRoomInline{display:inline!important}
+#app.tfOverview.hcNoCallouts #homeView .tfRoomTile:not([data-own-callouts])[data-cols="1"]:not([data-shrunk]):not([data-own-devices="off"]) .tfRoomDevices{display:flex!important;flex-wrap:wrap}
+/* Device icons off: a smaller area as a tile, 16 in all round (Matt, 7 Dec: "pad them 16 inside"), its corner the area
+   cards' */
+#app.tfBoard .tfBoardItem.tfAction.tfRoomTile[data-shrunk]{justify-content:center;padding:var(--ha-space-4);border-radius:28px}
+/* Device icons off with Large callouts on: the smaller areas keep their size and big reading, without their devices'
+   icons; the large ones keep theirs */
+#app.tfOverview.hcNoDevices #homeView .tfRoomTile:not([data-cols="2"]):not([data-own-devices]) .tfRoomDevices{display:none!important}
+
+/* an area card's own Large callouts and Device icons, from Edit area card (Matt, 7 Dec): off, its reading small under its
+   name, as with Home's switch; and none of its devices' icons, on Home, a dashboard or the editor's preview */
+#app .tfRoomTile[data-own-callouts="off"] .tfRoomReading{display:none!important}
+#app .tfRoomTile[data-own-callouts="off"] .tfActionHead .activityRowMeta{display:block!important}
+#app .tfRoomTile[data-own-callouts="off"] .tfRoomInline{display:inline!important}
+#app .tfRoomTile[data-own-callouts="off"][data-cols="1"]:not([data-shrunk]):not([data-own-devices="off"]) .tfRoomDevices{display:flex!important;flex-wrap:wrap}
+#app .tfRoomTile[data-own-devices="off"] :is(.tfRoomDevices,.tfRoomHeads){display:none!important}

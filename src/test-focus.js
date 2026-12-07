@@ -1467,7 +1467,10 @@ export function mountTestFocus(root, { config, getHass }) {
     // the room, which "just shouldn't happen"
     const glyph = '<span class="tfAreaGlyph"' + iconSlot('area:' + r.id, r.icon || 'mdi:texture-box', r.name) + '></span>';
     const roomIcon = '<button class="tfIcon tfIconOpen tfRoomIcon" type="button" data-go="' + esc(r.id) + '" aria-label="Open ' + esc(r.name) + '">' + glyph + '</button>';
-    return '<div class="tfAction tfRoomTile"' + (key ? ' data-k="' + esc(key) + '"' : '') + attrs + ' data-go="' + esc(r.id) + '">' +
+    // its own Large callouts and Device icons, from Edit area card (HomeCore demo, 7 Dec: "there should be an option here");
+    // set there, it wins over Home's own switches
+    const look = prefs.areaLook?.[r.id] || {}, onOff = (v) => (v === true ? 'on' : v === false ? 'off' : '');
+    return '<div class="tfAction tfRoomTile"' + (key ? ' data-k="' + esc(key) + '"' : '') + (onOff(look.callouts) ? ' data-own-callouts="' + onOff(look.callouts) + '"' : '') + (onOff(look.devices) ? ' data-own-devices="' + onOff(look.devices) + '"' : '') + attrs + ' data-go="' + esc(r.id) + '">' +
       '<div class="tfActionHead">' + roomIcon +
       '<button class="tfName" type="button" data-go="' + esc(r.id) + '" aria-label="Open ' + esc(r.name) + '"><span class="activityRowName">' + esc(r.name) + '</span>' +
       (big || sub ? '<span class="activityRowMeta">' + (big ? '<span class="tfRoomInline">' + esc(big) + (sub ? ' · ' : '') + '</span>' : '') + esc(sub) + '</span>' : '') + '</button></div>' +
@@ -1685,7 +1688,7 @@ export function mountTestFocus(root, { config, getHass }) {
     ]);
     // edit mode's old choices (sections, order, sizes…) are left behind: the page is laid out as Home Assistant has it
     const v = mine?.value || {};
-    prefs = { favourites: v.favourites ?? null, sources: v.sources, hiddenSums: v.hiddenSums, shownSums: v.shownSums, home: v.home, dash: v.dash, labDash: v.labDash ?? null, named: v.named, favHidden: v.favHidden, suggest: v.suggest, favSeeded: v.favSeeded, areaOrder: v.areaOrder, areaMains: v.areaMains, areaCards: v.areaCards };
+    prefs = { favourites: v.favourites ?? null, sources: v.sources, hiddenSums: v.hiddenSums, shownSums: v.shownSums, home: v.home, dash: v.dash, labDash: v.labDash ?? null, named: v.named, favHidden: v.favHidden, suggest: v.suggest, favSeeded: v.favSeeded, areaOrder: v.areaOrder, areaMains: v.areaMains, areaCards: v.areaCards, areaLook: v.areaLook };
     // Dashboards starts empty, once (Matt, 26 Nov: "custom dashboards, remove everything and just have a note"): everything
     // but its name hidden, no tiles; what's added from then on stays
     if (!v.dashEmpty26) { prefs = { ...prefs, dash: { cells: {}, spans: {}, opts: {}, hidden: Object.keys(BOARD_NAMES).filter((k) => k !== 'title'), tiles: [], known: NEW_CARDS }, dashEmpty26: true }; savePrefs(); }
@@ -2137,7 +2140,9 @@ export function mountTestFocus(root, { config, getHass }) {
   // Home's head: the greeting, the name (or, on an area's page from Home, the area's with a back button: Matt, 26 Nov),
   // the time and date and the weather
   const dashTitle = (room = null, order = null) => {
-    const name = room ? '<span class="hcTitleName"><button class="back" type="button" data-area-back aria-label="Back to Home">' + BACK + '</button>' + esc(room.name) + '</span>'
+    // an area's page from Home edits its card too (Matt, 7 Dec: "the 'edit area card' should also be on the pages accessed
+    // from the overview page"), the pill beside its name
+    const name = room ? '<span class="hcTitleName"><button class="back" type="button" data-area-back aria-label="Back to Home">' + BACK + '</button>' + esc(room.name) + '<button class="pill hcAceToggle" type="button" data-ace-toggle>Edit area card</button></span>'
       : '<span>' + esc(getHass()?.config?.location_name || 'Home') + '</span>';
     const st = [order != null ? 'order:' + order : '', headVars, room && headW ? 'width:' + headW + 'px' : ''].filter(Boolean).join(';');
     return '<h1 class="settingsTitle tfDashTitle" data-tf data-k="dash:title"' + (st ? ' style="' + st + '"' : '') + '>' + ((overview ? welcomeOn() : dashPrefs().welcome) ? '<span class="tfGreeting">' + esc(greeting()) + '</span>' : '') +
@@ -2609,6 +2614,8 @@ export function mountTestFocus(root, { config, getHass }) {
     let top = 0;
     const strip = favsStrip();
     app.classList.toggle('hcSumsFit', sumsFit());
+    app.classList.toggle('hcNoCallouts', prefs.home?.callouts === false); // Edit Home page → Large callouts off
+    app.classList.toggle('hcNoDevices', prefs.home?.areaDevices === false); // Edit Home page → Device icons off
     app.classList.toggle('hcFavStrip', strip);
     const heads = shown.filter((it) => HEAD.includes(it.key) || (strip && it.key === 'favs'));
     heads.sort((a, b) => ['title', 'sums', 'favs'].indexOf(a.key) - ['title', 'sums', 'favs'].indexOf(b.key));
@@ -2686,13 +2693,21 @@ export function mountTestFocus(root, { config, getHass }) {
     const RANKED = 3, rankIds = overviewRooms().map((r) => 'room:' + r.id);
     const ranked = (it) => mixed && rankIds.indexOf(it.key) > -1 && rankIds.indexOf(it.key) < RANKED;
     const bigs = (f) => f.cards.filter(ranked).length;
+    /* Device icons off (Edit Home page; from the HomeCore demo, 7 Dec: "they should shrink in size… more tile sized, but we
+       can still keep that same padding"; "pad them 16 inside"): with Large callouts off too, every area but the large ones
+       is a tile, its name and reading 16 in all round (72: the 40 icon and 16 above and below), 16 from the next; a large
+       one is as many of those rows as come nearest its size (two, 160), so the small ones line up beside it. Not on a phone */
+    const shrink = prefs.home?.areaDevices === false && prefs.home?.callouts === false && !phone;
+    const unit = shrink ? 40 + 2 * haSpace(4) : ch; // a row of the grid: a shrunk card, or a whole card
+    const bigRows = shrink ? Math.max(2, Math.round((ch + gap) / (unit + gap))) : 1;
     // a group's cards in its own columns (c), each in the first free cell from the top left; a big one two by two (on a
     // phone the whole width). Gives each card's place inside the group, and the group's height
     const pack = (f, c, w) => {
       const taken = new Set(), at = [];
       f.cards.forEach((it) => {
         // a large one is two wide, as tall as the others (Matt, 18 Nov: "why is the living room SO big?")
-        const big = ranked(it) && c >= 2, sc = big ? 2 : 1, sr = 1;
+        const keeps = it.el.dataset.ownCallouts === 'on' || it.el.dataset.ownDevices === 'on'; // its own Large callouts or Device icons on
+        const big = ranked(it) && c >= 2, sc = big ? 2 : 1, sr = shrink && !big && !keeps ? 1 : bigRows;
         it.el.classList.add('tfBoardItem');
         it.el.dataset.cols = sc; it.el.toggleAttribute('data-narrow', false);
         for (let r = 0; ; r++) {
@@ -2703,12 +2718,12 @@ export function mountTestFocus(root, { config, getHass }) {
       const rowsN = Math.max(0, ...at.map((p) => p.r + p.sr));
       // in Bento a card with nothing under it grows down to the group's foot, so the box has no hole (not on a phone,
       // where each row is as tall as it needs)
-      if (bento && !phone && !mixed) at.forEach((p) => { while (p.r + p.sr < rowsN && !taken.has((p.r + p.sr) + ',' + p.c) && p.sc === 1) { taken.add((p.r + p.sr) + ',' + p.c); p.sr++; } });
+      if (bento && !phone && !mixed && !shrink) at.forEach((p) => { while (p.r + p.sr < rowsN && !taken.has((p.r + p.sr) + ',' + p.c) && p.sc === 1) { taken.add((p.r + p.sr) + ',' + p.c); p.sr++; } });
       // its rows as the dashboard counts them (a big one, or one grown down in Bento, more), so it shows what the dashboard's
       // area card shows at that size
-      at.forEach((p) => { p.it.el.dataset.rows = Math.min(5, p.sr * dims.rows); Object.assign(p.it.el.style, { width: (p.sc * w + (p.sc - 1) * gap) + 'px', height: (p.sr * ch + (p.sr - 1) * gap) + 'px' }); });
+      at.forEach((p) => { p.it.el.dataset.rows = Math.min(5, shrink ? p.sr : p.sr * dims.rows); p.it.el.toggleAttribute('data-shrunk', shrink && p.sr === 1); Object.assign(p.it.el.style, { width: (p.sc * w + (p.sc - 1) * gap) + 'px', height: (p.sr * unit + (p.sr - 1) * gap) + 'px' }); });
       // a phone's row as tall as its tallest card, measured once they've all let go of their old height
-      const rowH = [...Array(rowsN)].map(() => ch);
+      const rowH = [...Array(rowsN)].map(() => unit);
       const rowY = []; let y = headH(f);
       rowH.forEach((h, r) => { rowY[r] = y; y += h + gap; });
       return { h: y - (rowsN ? gap : 0), places: at.map((p) => ({ it: p.it, x: p.c * (w + gap), y: rowY[p.r], w: p.sc * w + (p.sc - 1) * gap, h: rowH.slice(p.r, p.r + p.sr).reduce((a, b) => a + b, 0) + (p.sr - 1) * gap })) };
@@ -2796,7 +2811,8 @@ export function mountTestFocus(root, { config, getHass }) {
          ones in the column beside that, the rest in rows underneath (Living Room, Bathroom, Dining room; Kitchen, Balcony,
          Workshop; Bedroom, Office, Laundry; then Spare room, Storage, Hallway). Where four columns don't fit beside the cards, as before */
       const quarter = cw; // each a column of the page's grid, the size the cards already are (Matt, 26 Nov: "sticking to those sizes")
-      if (!byFloor && mixed && prefs.home?.fitTogether && !phone && floors.length === 1 && n >= 4 && bigs(floors[0])) {
+      // (not while the smaller areas are tiles: they pack beside the large ones as rows of their own, below)
+      if (!byFloor && mixed && prefs.home?.fitTogether && !phone && !shrink && floors.length === 1 && n >= 4 && bigs(floors[0])) {
         const f = floors[0], big = f.cards.filter(ranked), small = f.cards.filter((it) => !ranked(it)), k = big.length;
         const nextCol = small.slice(0, k), lastCol = small.length > 2 * k ? small.slice(small.length - k) : small.slice(k), rest = small.slice(k, small.length - lastCol.length);
         const at = [...big.map((it, r) => ({ it, r, c: 0, sc: 2 })), ...nextCol.map((it, r) => ({ it, r, c: 2, sc: 1 })), ...lastCol.map((it, r) => ({ it, r, c: 3, sc: 1 })),
@@ -2804,7 +2820,7 @@ export function mountTestFocus(root, { config, getHass }) {
         const rowsN = Math.max(0, ...at.map((q) => q.r + 1));
         at.forEach((q) => {
           q.it.el.classList.add('tfBoardItem');
-          q.it.el.dataset.cols = q.sc; q.it.el.dataset.rows = dims.rows; q.it.el.toggleAttribute('data-narrow', false);
+          q.it.el.dataset.cols = q.sc; q.it.el.dataset.rows = dims.rows; q.it.el.toggleAttribute('data-narrow', false); q.it.el.toggleAttribute('data-shrunk', false);
           Object.assign(q.it.el.style, { width: (q.sc * quarter + (q.sc - 1) * gap) + 'px', height: ch + 'px' });
         });
         place(f, { w: aW, places: at.map((q) => ({ it: q.it, x: q.c * (quarter + gap), y: q.r * (ch + gap), w: q.sc * quarter + (q.sc - 1) * gap, h: ch })) }, aX, top);
@@ -3338,6 +3354,10 @@ export function mountTestFocus(root, { config, getHass }) {
         (areaLayout() === 'bento' ? '<div class="hcHeLine"><span class="activityRowName">Floors as boxes</span>' + sw(prefs.home?.bentoBoxes !== false, 'Floors as boxes', 'data-he-flag="bentoBoxes"') + '</div>' +
           '<div class="hcHeLine"><span class="activityRowName">Mixed sizes</span>' + sw(prefs.home?.bentoMixed !== false, 'Mixed sizes', 'data-he-flag="bentoMixed"') + '</div>' : '') +
         homeSeg('Area cards', 'data-he-area-size', areaSize(), [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]) +
+        // the big reading on each area card, or every card alike, its reading small under its name (HomeCore demo, 7 Dec)
+        '<div class="hcHeLine"><span class="activityRowName">Large callouts</span>' + sw(prefs.home?.callouts !== false, 'Large callouts', 'data-he-flag="callouts"') + '</div>' +
+        // and the smaller areas' devices' icons, or none, each then a tile's height with Large callouts off (layoutHome)
+        '<div class="hcHeLine"><span class="activityRowName">Device icons</span>' + sw(prefs.home?.areaDevices !== false, 'Device icons', 'data-he-flag="areaDevices"') + '</div>' +
         // Fit together (Matt, 17 Nov): the areas as a neat block, not spread over every column that fits
         '<div class="hcHeLine"><span class="activityRowName">Fit together</span>' + sw(!!prefs.home?.fitTogether, 'Fit together', 'data-he-fit') + '</div>',
       // Favourites on Home at all (Matt, 12 Nov: "a show favourites toggle")
@@ -4289,8 +4309,10 @@ export function mountTestFocus(root, { config, getHass }) {
     else { app.classList.remove('hcAreaHome'); out.push({ key: 'areahead', html: areaHead(page, ++order) }); }
     // an area's page isn't designed yet: it says so under its header (Matt, 16 Nov: "this is not designed", "below the
     // header")
-    if (page.room && aceArea === page.room.id) { out.push({ key: 'areaedit', html: aceHtml(page.room, ++order) }); return out; }
-    if (aceArea) { aceArea = null; acePick = null; }
+    // Edit area card opens over the area's page, as Home Assistant's card editor does (HomeCore demo, 26 Nov)
+    const editingCard = Boolean(page.room && aceArea === page.room.id);
+    if (aceArea && !editingCard) { aceArea = null; acePick = null; }
+    if (editingCard) out.push({ key: 'areaedit', html: aceHtml(page.room, 9999) });
     if (page.room && !homeHead) out.push({ key: 'areanote', html: '<p class="hcNotDesigned" data-tf data-k="areanote" style="order:' + (++order) + '">This is not designed</p>' });
     // and its favourites first (Matt, 26 Nov: "favorites will appear on the balconies page"): those starred in this area
     if (homeHead) {
@@ -4357,15 +4379,48 @@ export function mountTestFocus(root, { config, getHass }) {
       icon + '<span class="hcAceText"><span class="activityRowName">' + esc(name) + '</span><span class="activityRowMeta">' + esc(k.value) + '</span></span>' +
       (at != null ? '<span class="hcAceAt">' + ACE_CHECK + 'On the card · ' + slotName(at) + '</span>' : '') + '</button>';
   }
+  // a popup as Add to dashboard's card editor is (Matt, 26 Nov: "the stuff you play with on the left-hand side and the
+  // preview on the right-hand side"): on the left each of the card's spaces with what lives there, picked from what's in the
+  // area as an entity is picked (Matt, 26 Nov: "we click on that space, then we can choose what lives there"); the card on
+  // the right, where tapping a space opens its picker; "This is an idea" at the head's right, then Done
+  // a switch for this card alone, as the card editor's are: its name, a line on what it does, the switch
+  // what the card shows now: its own choice, else Home's switch (whose Device icons leaves the large three theirs)
+  const homeLarge = (r) => areaLayout() === 'bento' && prefs.home?.bentoMixed !== false && (() => { const i = overviewRooms().findIndex((x) => x.id === r.id); return i > -1 && i < 3; })();
+  // Home's switch is for every card unless one is given its own (Matt, 7 Dec: "a global change unless specified")
+  const aceLookHome = (r, key) => (key === 'callouts' ? prefs.home?.callouts !== false : prefs.home?.areaDevices !== false || homeLarge(r));
+  const aceLookOn = (r, key) => { const v = prefs.areaLook?.[r.id]?.[key]; return typeof v === 'boolean' ? v : aceLookHome(r, key); };
+  const aceSwitch = (r, key, label, note) => { const on = aceLookOn(r, key); return '<div class="toggleRow hcInfoToggle"><div><strong>' + label + '</strong><div class="status">' + note + '</div></div><button class="switch' + (on ? ' on' : '') + '" type="button" role="switch" aria-checked="' + on + '" data-ace-look="' + key + '" aria-label="' + label + '"></button></div>'; };
   function aceHtml(r, order) {
-    const c = areaCard(r), keys = roomKeys(r), size = AREA_SIZES.l;
-    return '<section class="hcAce" data-tf data-k="areaedit" style="order:' + order + '" aria-label="Edit area card">' +
-      // a title over the card, the hint under it (Matt, 23 Nov: "Put a title above the preview of the card… that says preview")
-      '<div class="hcAcePreview"><div class="activityTitle hcAceTitle">Preview</div>' +
-      '<div class="hcAceCard" style="--ace-w:' + (2 * size.w + PEG_GAP) + 'px;--ace-h:' + size.h + 'px">' + roomTile(r, null, ' data-cols="2" data-rows="' + size.rows + '"', true) + '</div>' +
-      '<p class="hcAceHint">Drag something onto the card, or tap it and then a space. Drag one off the card to take it away.</p></div>' +
-      '<div class="hcAceList">' + aceGroups(r).map((g) => '<section class="card hcAceGroup"><div class="activityHeader"><div class="activityTitle">' + esc(g.name) + '</div></div><div class="activityRows">' +
-        g.items.map((it) => aceRow(r, it, c, keys)).join('') + '</div></section>').join('') + '</div></section>';
+    const c = areaCard(r), keys = roomKeys(r), size = AREA_SIZES.l, groups = aceGroups(r);
+    const label = (it) => { const k = it && slotKey(r, it, keys); return k ? (it.startsWith('key:') ? k.label : nameOf(it)) + ' · ' + k.value : ''; };
+    // a space's picker: its button, and under it the list (it drops down from the field, not over the page as the Mac's own
+    // menu did: Matt, 26 Nov), what's already in another space greyed out
+    const option = (sl, it, now) => {
+      const text = label(it);
+      if (!text) return '';
+      const taken = slotOf(c, it) != null && it !== now;
+      return '<button class="hcAceOpt" type="button" role="option" aria-selected="' + (it === now) + '"' + (taken ? ' aria-disabled="true"' : '') + ' data-ace-choose="' + sl + '|' + esc(it) + '">' + esc(text) + '</button>';
+    };
+    const picker = (sl) => {
+      const now = slotGet(c, sl);
+      return '<div class="hcInfoField hcAceField" data-ace-field="' + sl + '"><span class="hcInfoFieldLabel" id="hcAceL' + sl + '">' + slotName(sl) + '</span><div class="hcAcePick">' +
+        '<button class="hcInfoInput hcAcePickBtn" type="button" data-ace-open="' + sl + '" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="hcAceL' + sl + ' hcAceV' + sl + '"><span id="hcAceV' + sl + '">' + esc(label(now) || 'Empty') + '</span>' + CHEVRON + '</button>' +
+        '<div class="card hcAceMenu" role="listbox" aria-labelledby="hcAceL' + sl + '" hidden>' +
+          '<button class="hcAceOpt hcAceEmpty" type="button" role="option" aria-selected="' + (now == null) + '" data-ace-choose="' + sl + '|">Empty</button>' +
+          groups.map((g) => { const opts = g.items.map((it) => option(sl, it, now)).join(''); return opts ? '<div class="hcAceGroupName">' + esc(g.name) + '</div>' + opts : ''; }).join('') +
+        '</div></div></div>';
+    };
+    return '<div class="hcSecBack hcAceBack" data-tf data-k="areaedit" style="order:' + order + '">' +
+      '<section class="hcAce hcLe hcSecDialog hcSecEditDialog hcAceDialog" role="dialog" aria-modal="true" aria-labelledby="hcAceTitle">' +
+      '<div class="hcLeHead hcSecHeadBorder"><button class="tfBack" type="button" data-ace-toggle aria-label="Close">' + CLOSE + '</button><div class="activityTitle" id="hcAceTitle">Edit ' + esc(r.name) + ' card</div><span class="hcAceIdea">This is an idea</span></div>' +
+      '<div class="hcLeBody hcSecEditBody">' +
+        '<div class="hcLeSide hcSecForm hcAceFields">' + ['main', 0, 1, 2, 3].map(picker).join('') +
+          aceSwitch(r, 'callouts', 'Large callouts', 'The main reading big, under the name') + aceSwitch(r, 'devices', 'Device icons', 'The icons of what\u2019s in each space') + '</div>' +
+        '<div class="hcLePreviewWrap hcAcePreview"><div class="hcLePreviewLabel">Preview</div>' +
+          '<div class="hcAceCard" style="--ace-w:' + (2 * size.w + PEG_GAP) + 'px;--ace-h:' + size.h + 'px">' + roomTile(r, null, ' data-cols="2" data-rows="' + size.rows + '" data-own-callouts="' + (aceLookOn(r, 'callouts') ? 'on' : 'off') + '" data-own-devices="' + (aceLookOn(r, 'devices') ? 'on' : 'off') + '"', true) + '</div></div>' +
+      '</div>' +
+      '<div class="hcLeFoot"><button class="primary" type="button" data-ace-toggle>Done</button></div>' +
+      '</section></div>';
   }
   // a move, kept and drawn again; the focus goes back where it was
   function aceMove(src, target) {
@@ -4377,38 +4432,72 @@ export function mountTestFocus(root, { config, getHass }) {
     prefs = { ...prefs, areaCards: { ...(prefs.areaCards || {}), [r.id]: c } };
     savePrefs();
     acePick = null;
-    const was = root.activeElement, sel = was?.dataset?.slot != null ? '[data-slot="' + was.dataset.slot + '"]' : was?.dataset?.aceItem ? '[data-ace-item="' + CSS.escape(was.dataset.aceItem) + '"]' : null;
+    const was = root.activeElement, sel = was?.dataset?.aceOpen != null ? '[data-ace-open="' + was.dataset.aceOpen + '"]' : was?.dataset?.slot != null ? '[data-slot="' + was.dataset.slot + '"]' : was?.dataset?.aceItem ? '[data-ace-item="' + CSS.escape(was.dataset.aceItem) + '"]' : null;
     render();
-    if (sel) grid.querySelector('.hcAce ' + sel)?.focus({ preventScroll: true });
+    if (sel) app.querySelector('.hcAce ' + sel)?.focus({ preventScroll: true });
   }
   // what's picked shows: its row pressed, its space outlined, and every space ready to take it
   function aceMark() {
-    const ace = grid.querySelector('.hcAce');
+    const ace = app.querySelector('.hcAce');
     if (!ace) return;
     ace.classList.toggle('hcAcePicking', Boolean(acePick));
     ace.querySelectorAll('[data-ace-item]').forEach((b) => b.setAttribute('aria-pressed', String(acePick?.slot == null && acePick?.item === b.dataset.aceItem)));
     ace.querySelectorAll('.hcAceCard [data-slot]').forEach((b) => b.classList.toggle('hcPicked', acePick?.slot != null && String(acePick.slot) === b.dataset.slot));
+  }
+  // one space's list open at a time, under its field (or above it where the popup has no room below)
+  function aceMenu(sl) {
+    app.querySelectorAll('.hcAce [data-ace-open]').forEach((b) => {
+      const open = sl != null && b.dataset.aceOpen === String(sl), menu = b.nextElementSibling;
+      b.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      if (!open) return;
+      const box = b.closest('.hcAceDialog').getBoundingClientRect(), at = b.getBoundingClientRect();
+      menu.classList.toggle('up', at.bottom + Math.min(menu.scrollHeight, 300) + 12 > box.bottom - 70 && at.top - box.top > box.bottom - at.bottom);
+      (menu.querySelector('[aria-selected="true"]') || menu.querySelector('.hcAceOpt'))?.focus({ preventScroll: true });
+      menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    });
   }
   function aceToggle() {
     const r = areaRooms.find((x) => 'room:' + x.id === areaPage);
     aceArea = aceArea ? null : r?.id || null;
     acePick = null;
     render();
-    grid.querySelector('.hcAceToggle')?.focus({ preventScroll: true });
+    app.querySelector(aceArea ? '.hcAceDialog [data-ace-toggle]' : '.hcAceToggle')?.focus({ preventScroll: true });
   }
   function bindAce() {
-    grid.addEventListener('click', (ev) => {
-      if (ev.target.closest?.('[data-ace-toggle]')) { ev.stopPropagation(); ev.preventDefault(); aceToggle(); return; }
+    app.addEventListener('click', (ev) => {
+      if (ev.target.closest?.('[data-ace-toggle]') || ev.target.classList?.contains('hcAceBack')) { ev.stopPropagation(); ev.preventDefault(); aceToggle(); return; }
       const ace = ev.target.closest?.('.hcAce');
       if (!ace) return;
       // nothing on the card works while it's being edited: a tap places, picks or takes away
       ev.stopPropagation(); ev.preventDefault();
+      // a card's own Large callouts or Device icons; back to what Home says, it follows Home again
+      const look = ev.target.closest('[data-ace-look]');
+      if (look) {
+        const r = aceRoom(), k = look.dataset.aceLook, now = { ...(prefs.areaLook?.[r.id] || {}) };
+        const next = !aceLookOn(r, k);
+        if (next === aceLookHome(r, k)) delete now[k]; else now[k] = next;
+        prefs = { ...prefs, areaLook: { ...(prefs.areaLook || {}), [r.id]: now } };
+        savePrefs(); render();
+        app.querySelector('.hcAce [data-ace-look="' + k + '"]')?.focus({ preventScroll: true });
+        return;
+      }
+      const opener = ev.target.closest('[data-ace-open]'), choice = ev.target.closest('[data-ace-choose]');
+      if (choice) {
+        if (choice.getAttribute('aria-disabled') === 'true') return;
+        const [slRaw, ...rest] = choice.dataset.aceChoose.split('|'), item = rest.join('|'), sl = slotParse(slRaw), had = slotGet(areaCard(aceRoom()), sl);
+        aceMenu(null);
+        if (item) aceMove({ item }, sl); else if (had != null) aceMove({ item: had, slot: sl }, 'list');
+        app.querySelector('.hcAce [data-ace-open="' + slRaw + '"]')?.focus({ preventScroll: true });
+        return;
+      }
+      if (opener) { aceMenu(opener.getAttribute('aria-expanded') === 'true' ? null : opener.dataset.aceOpen); return; }
+      aceMenu(null);
       if (performance.now() < aceNoClick) return;
-      const c = areaCard(aceRoom()), slotEl = ev.target.closest('.hcAceCard [data-slot]'), row = ev.target.closest('[data-ace-item]');
+      const slotEl = ev.target.closest('.hcAceCard [data-slot]'), row = ev.target.closest('[data-ace-item]');
       if (slotEl) {
-        const sl = slotParse(slotEl.dataset.slot), has = slotGet(c, sl);
-        if (acePick) { if (acePick.slot === sl) { acePick = null; aceMark(); } else aceMove(acePick, sl); return; }
-        if (has) { acePick = { item: has, slot: sl }; aceMark(); }
+        // a space on the card opens its picker
+        aceMenu(slotEl.dataset.slot);
         return;
       }
       if (row) {
@@ -4419,15 +4508,16 @@ export function mountTestFocus(root, { config, getHass }) {
       }
       if (ev.target.closest('.hcAceList') && acePick?.slot != null) aceMove(acePick, 'list');
     }, true);
-    grid.addEventListener('keydown', (ev) => {
+    app.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Escape' || !aceArea) return;
+      if (app.querySelector('.hcAceMenu:not([hidden])')) { ev.stopPropagation(); ev.preventDefault(); const sl = app.querySelector('.hcAceMenu:not([hidden])').closest('[data-ace-field]').dataset.aceField; aceMenu(null); app.querySelector('.hcAce [data-ace-open="' + sl + '"]')?.focus(); return; }
       ev.stopPropagation(); ev.preventDefault();
       if (acePick) { acePick = null; aceMark(); } else aceToggle();
     }, true);
     // dragging: with a mouse or pen once it's moved 6, with a finger once it's been held a moment (so the page still
     // scrolls under a swipe); a copy of what's dragged follows the pointer, and what it's over is outlined
-    grid.addEventListener('touchmove', (ev) => { if (aceDrag?.on) ev.preventDefault(); }, { passive: false });
-    grid.addEventListener('pointerdown', (ev) => {
+    app.addEventListener('touchmove', (ev) => { if (aceDrag?.on) ev.preventDefault(); }, { passive: false });
+    app.addEventListener('pointerdown', (ev) => {
       const ace = ev.target.closest?.('.hcAce');
       if (!ace || ev.button || !ev.isPrimary) return;
       const c = areaCard(aceRoom()), slotEl = ev.target.closest('.hcAceCard [data-slot]'), row = ev.target.closest('[data-ace-item]');
@@ -4540,7 +4630,7 @@ export function mountTestFocus(root, { config, getHass }) {
     // the Weather page: the time and date in the middle, the title's size in a thinner type (Matt, 26 Nov)
     (x.key === 'weather' ? '<div class="settingsTitle hcWxClock" data-wx-clock>' + esc(wxClock()) + '</div>' : '') +
     // an area's page edits its card (Matt, 23 Nov: "You should edit the area card by going to the area page itself")
-    (x.room ? (aceArea === x.room.id ? '<button class="primary hcAceToggle" type="button" data-ace-toggle>Done</button>' : '<button class="pill hcAceToggle" type="button" data-ace-toggle>Edit area card</button>') : '') + '</div>';
+    (x.room ? '<button class="pill hcAceToggle" type="button" data-ace-toggle>Edit area card</button>' : '') + '</div>';
   // a room's Go opens its section's page at its top; back returns to the house exactly where
   // you were (Matt, 28 Oct). Scrolling it into view instead would tuck its title under Home Assistant's top bar
   let leftAt = 0, leftTop = null; // how far the house was scrolled when a page opened, and where its opener was on screen
@@ -4652,11 +4742,17 @@ export function mountTestFocus(root, { config, getHass }) {
     signature = signOf(out);
     wrap.querySelectorAll('[data-icon-for]').forEach((slot) => { const el = !slot.firstElementChild && drawn.get(slotKey(slot))?.shift(); if (el) slot.appendChild(el); });
     grid.append(...wrap.children);
+    // Edit area card's popup lives on the app, not in the page: Labs slides the page aside for its rail (a translate), and
+    // that made the popup's shade the page's size rather than the window's
+    app.querySelectorAll(':scope>.hcAceBack').forEach((el) => el.remove());
+    const aceBack = grid.querySelector(':scope>.hcAceBack');
+    if (aceBack) app.append(aceBack);
     placeBento(out.weather);
     placeDash(true);
     itemSizes.disconnect();
     layoutBoard();
     fillIcons(grid);
+    if (aceBack) fillIcons(aceBack); // the popup's card and fields, on the app
     mountArt(grid);
     mountDacs(grid);
     syncSettings();

@@ -568,3 +568,25 @@
 @keyframes hcIntroFade{from{opacity:0}to{opacity:1}}
 #app.hcIntroGo #homeView .tfDashTitle{animation:hcIntroFade var(--intro-letter-dur,1s) ease var(--intro-name-d,900ms) both}
 #app.hcIntroGo #homeView .tfDashTitle .tfGreeting{animation:hcIntroFade var(--intro-letter-dur,1s) ease var(--intro-greet-d,2400ms) both}
+
+/* the dialogs' frame, for Edit area card, from the HomeCore demo (26 Nov–7 Dec) */
+.hcSecDialog{display:flex;flex-direction:column;width:min(960px,100%);max-height:calc(100dvh - 32px);border-radius:var(--r-card);background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.hcSecEditDialog{height:min(680px,calc(100dvh - 32px))}
+.hcSecDialog .hcLeHead{display:flex;align-items:center;gap:var(--ha-space-2);padding:var(--ha-space-3) var(--ha-space-4) var(--ha-space-2) var(--ha-space-5)}
+.hcSecDialog .hcLeHead .activityTitle{flex:1;min-width:0;font-style:normal}
+.hcSecDialog .tfBack svg{width:22px;height:22px;fill:currentColor}
+.hcSecEditBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--ha-space-6);flex:1;min-height:0;padding:var(--ha-space-3) var(--ha-space-5)}
+.hcSecForm{display:flex;flex-direction:column;gap:var(--ha-space-3);min-height:0;overflow:auto;padding:var(--ha-space-1) var(--ha-space-1) var(--ha-space-2) var(--ha-space-1)}
+.hcSecDialog .hcLePreviewWrap{display:flex;flex-direction:column;gap:var(--ha-space-3);min-height:0;overflow:auto;padding:var(--ha-space-4);border-radius:var(--r-inner);background:var(--bg,var(--page))}
+.hcSecDialog .hcLePreviewLabel{color:var(--muted);font:500 13px/18px var(--font-tile)}
+.hcSecDialog .hcLeFoot{display:flex;justify-content:flex-end;gap:var(--ha-space-3);padding:var(--ha-space-3) var(--ha-space-5);box-shadow:inset 0 .4px 0 var(--line)}
+.hcSecDialog .hcLeFoot .primary{min-width:112px}
+.hcSecDialog .hcLeFoot .primary:disabled{opacity:.45;cursor:default}
+@media (max-width:620px){
+  .hcSecBack{padding:0}
+  .hcSecDialog,.hcSecAddDialog,.hcSecEditDialog{width:100%;height:100dvh;max-height:none;border-radius:0}
+  .hcSecEditBody{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:var(--ha-space-3)}
+  .hcSecEditBody>.hcLePreviewWrap{order:-1;max-height:240px}
+}
+.hcSecDialog .hcSecHeadBorder{padding:var(--ha-space-3) var(--ha-space-4) var(--ha-space-3) var(--ha-space-3)}
+.hcSecDialog :is(.hcInfoFieldBox,.hcInfoToggle){border-radius:var(--r-fine)}
