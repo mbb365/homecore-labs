@@ -1406,8 +1406,8 @@ button.tfAreaIcon{cursor:pointer}
 #app.tfDash .hcLabBar{display:flex}
 .hcLabModes{display:inline-flex;gap:var(--ha-space-1);padding:var(--ha-space-1);height:44px;box-sizing:border-box;border-radius:16px;background:var(--tile);box-shadow:var(--hc-hair-all)}
 #app .hcLabModes>button{height:36px;padding:0 var(--ha-space-4);border:0;border-radius:12px!important;background:transparent;color:var(--muted);font:600 14px/20px var(--font-tile);cursor:pointer;white-space:nowrap}
-.hcLabModes>button:hover:not([aria-pressed="true"]){color:var(--text)}
-.hcLabModes>button[aria-pressed="true"]{background:var(--bright);color:var(--on-bright)}
+#app .hcLabModes>button:hover:not([aria-pressed="true"]){color:var(--text)}
+#app .hcLabModes>button[aria-pressed="true"]{background:var(--bright);color:var(--on-bright)}
 /* One card · full: the area cards' content, all inside one card (no card of their own), on the board's columns */
 #app.tfDash .tfDash-flowfull{display:flex;flex-direction:column}
 #app.tfDash .tfDash-flowfull>.hcFlowFull{flex:1;min-height:0;display:grid;grid-template-columns:var(--ff-ct,repeat(4,minmax(0,1fr)));grid-template-rows:var(--ff-rt,none);grid-auto-rows:var(--ff-auto,212px);gap:16px;align-content:start}
