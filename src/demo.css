@@ -68,20 +68,20 @@
 .hcHead .primary{display:inline-flex;align-items:center;gap:var(--ha-space-2);white-space:nowrap}
 .hcHead .primary .hcI{width:20px;height:20px}
 /* a button with words in the toolbar: a 46 track like HomeCore's controls */
-#app .hcBtn{display:inline-flex;align-items:center;gap:var(--ha-space-2);height:46px;padding:0 var(--ha-space-4);border:0;border-radius:16px!important;background:var(--tile);color:var(--text);box-shadow:var(--hc-hair-all);font:600 14px/20px var(--font-tile);white-space:nowrap;cursor:pointer}
+#app .hcBtn{display:inline-flex;align-items:center;gap:var(--ha-space-2);height:44px;padding:0 var(--ha-space-4);border:0;border-radius:16px!important;background:var(--tile);color:var(--text);box-shadow:var(--hc-hair-all);font:600 14px/20px var(--font-tile);white-space:nowrap;cursor:pointer}
 .hcBtn .hcI{width:22px;height:22px}
 /* a phone: every page's title 16 in, its ‹ with it (Settings, About and Activity had them on the screen's edge) */
 @media(max-width:620px){.hcHead,.hcPage .hcTitle:not(.hcHead .hcTitle){padding:0 var(--ha-space-4)}}
 
 /* the toolbar: Filters, search, group, sort, columns, table or cards. Every control 46 tall, as HomeCore's tracks */
 .hcToolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ha-space-2)}
-.hcToolbar .settingsSelect,.hcToolbar .navBtn{height:46px;min-height:46px}
-.hcToolbar .navBtn{width:46px;background:var(--tile);border:0;box-shadow:var(--hc-hair-all)}
+.hcToolbar .settingsSelect,.hcToolbar .navBtn{height:44px;min-height:44px}
+.hcToolbar .navBtn{width:44px;background:var(--tile);border:0;box-shadow:var(--hc-hair-all)}
 .hcToolbar .navBtn .hcI{width:22px;height:22px}
 #app .hcToolbar .settingsSelect{min-width:0;border:0;border-radius:16px!important;background-color:var(--tile);color:var(--text);box-shadow:var(--hc-hair-all);font:600 14px/20px var(--font-tile)}
 .hcSearch{position:relative;flex:0 1 320px;display:flex;align-items:center}
 .hcSearch .hcI{position:absolute;left:14px;width:22px;height:22px;color:var(--muted);pointer-events:none}
-#app .hcSearch .addInput{width:100%;height:46px;padding-left:var(--ha-space-12);border-radius:16px!important;border:0!important;background:var(--tile);box-shadow:var(--hc-hair-all);font:400 16px/1.2 var(--font)}
+#app .hcSearch .addInput{width:100%;height:44px;padding-left:var(--ha-space-12);border-radius:16px!important;border:0!important;background:var(--tile);box-shadow:var(--hc-hair-all);font:400 16px/1.2 var(--font)}
 .hcViewSeg{width:100px}
 .hcViewSeg .hcI{width:22px;height:22px;margin:auto}
 /* narrow: search on its own line, the two lists side by side, then Filters, columns and table or cards */
@@ -99,7 +99,7 @@
 
 /* the table: HomeCore's settings table in a card; a device's icon chip and name in the first column */
 .hcDevTable{table-layout:fixed}
-.hcDevTable td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcDevTable td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:var(--tile-min);padding-top:0;padding-bottom:0} /* rows 56, content centred (Design 01: table rows 56) */
 /* the same columns in every group, so the groups line up */
 .hcDevTable th:nth-child(1){width:34%}.hcDevTable th:nth-child(2){width:16%}.hcDevTable th:nth-child(3){width:20%}.hcDevTable th:nth-child(4){width:18%}
 .hcNameCell{display:flex;align-items:center;gap:var(--ha-space-3)}
@@ -188,7 +188,7 @@
 .hcFieldNote[hidden]{display:none}
 /* wrong: what to fix, in the danger colour */
 .hcFieldNote.hcFieldError{color:var(--danger)}
-#app .hcInput{width:100%;min-height:46px;padding:var(--ha-space-3) var(--ha-space-4);border:0;border-radius:16px!important;background:var(--tile);color:var(--text);box-shadow:var(--hc-hair-all);font:400 16px/1.2 var(--font);resize:vertical}
+#app .hcInput{width:100%;min-height:44px;padding:var(--ha-space-3) var(--ha-space-4);border:0;border-radius:16px!important;background:var(--tile);color:var(--text);box-shadow:var(--hc-hair-all);font:400 16px/1.2 var(--font);resize:vertical}
 #app .hcInput::placeholder{color:var(--muted);opacity:1}
 #app .hcInput:focus{outline:2px solid var(--primary);outline-offset:-1px}
 /* wrong: an inset 1.6 ring in the danger colour in place of the hairline (Figma "Field", State=Error) */
@@ -317,8 +317,9 @@
 #app.hcDemo #settingsView .toggleList>.hcCardTitle{display:flex;align-items:center;min-height:28px;padding:var(--ha-space-3) var(--ha-space-4) var(--ha-space-1);font:500 18px/1.2 var(--font-tile);letter-spacing:-.01em;color:var(--text)}
 #app.hcDemo #settingsView .toggleList>.hcCardTitle+.toggleRow::before{display:none}
 /* the segmented choices as tall as the lists beside them (32): pieces 3 in, 26 tall, corner 13 */
-#app.hcDemo #housePane .themeChoice{height:32px;padding:var(--ha-space-1);gap:var(--ha-space-1);box-sizing:border-box}
-#app.hcDemo #housePane .themeChoice>button{height:26px!important;padding:0 var(--ha-space-3);border-radius:13px!important;font:600 12px/16px var(--font-tile)!important}
+/* settings choices are segments on the rule: 44, corner 16; each 36, corner 12 (Design 01; they were a compact 32) */
+#app.hcDemo #housePane .themeChoice{height:44px;padding:var(--ha-space-1);gap:var(--ha-space-1);box-sizing:border-box}
+#app.hcDemo #housePane .themeChoice>button{height:36px!important;padding:0 var(--ha-space-4);border-radius:12px!important;font:600 14px/20px var(--font-tile)!important}
 /* Lights: cards by default (the cards a phone gets), a table on choice; the table's note only with the table */
 .hcLightView{display:flex;padding:var(--ha-space-1) 0 var(--ha-space-3)}
 #housePane.hcLightCards .houseTab .metaTableWrap,#housePane.hcLightCards .houseTab .tfTableNote{display:none}
@@ -467,6 +468,7 @@
 #housePane .tfLightTable.hcDevTable :is(th,td){width:auto!important;overflow:visible;text-overflow:clip}
 #housePane .tfLightTable.hcDevTable td:first-child{min-width:200px}
 #housePane .tfLightTable .settingsSelect{min-width:170px}
+#housePane .tfLightTable td{height:var(--tile-min);padding-top:0;padding-bottom:0} /* rows 56 with their 44 fields centred (Design 01: table rows 56) */
 #housePane [data-house-pane="lights"] .metaTableWrap{overflow-x:auto}
 /* the Lights tab's toolbar, as the Devices page's; its groups headed with their counts */
 #housePane .hcLightView.hcToolbar{justify-content:flex-start;flex-wrap:wrap;gap:var(--ha-space-2);margin-bottom:var(--ha-space-4)}
