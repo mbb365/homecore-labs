@@ -1097,12 +1097,12 @@ button.tfAreaIcon{cursor:pointer}
 .hcInfoMore{align-self:flex-start;font:600 14px/20px var(--font-tile);color:var(--primary);text-decoration:underline}
 /* Home's welcome message: a line above the home's name (Matt, 12 Nov) */
 .tfDashTitle .tfGreeting{display:block;margin-bottom:var(--ha-space-2);font:500 20px/1.2 var(--font-tile);letter-spacing:0;color:var(--muted)}
-/* titles in light mode (Matt, 12 Nov): card titles and tile and row names, everywhere, in #55504A; not the big titles
-   (a page's name, a popup's) or the areas' names, which keep the text colour */
-#app.light{--title:#55504a}
+/* titles in light mode: card titles and tile and row names were #55504A (Matt, 12 Nov); since 3 Dec light mode has two
+   text tones only, the text colour and muted, so they take the text colour (Matt: "too many different colors… uniformly the same") */
+#app.light{--title:var(--text)}
 #app.light :is(.activityTitle,.hcCardTitle,.wbTitle,.activityRowName,.hcRowName,.wbName){color:var(--title)}
 #app.light .tfRoomTile .tfActionHead .activityRowName{color:var(--text)}
-/* an area card's big reading in #55504A too, as Matt has it in Figma (17 Nov) */
+/* an area card's big reading in the title colour too (Matt, 17 Nov) */
 #app.light .tfRoomBig{color:var(--title)}
 /* a tray's Add… button: a plus before its words, in Home Assistant's blue (#03a9f4, its primary colour), no underline, with
    room around it; as tall as a segmented control (32) and as wide as its words (Matt, 12 Nov) */
@@ -1764,3 +1764,10 @@ button.tfAreaIcon{cursor:pointer}
 @media (hover:hover){#app .tfRoomDev:hover::before{background:color-mix(in srgb,color-mix(in srgb,var(--color-bg-card) 78%,#fff) 88%,transparent)!important;box-shadow:0 1px 6px rgba(0,0,0,.06)!important}}
 /* its words the card's own on that fill */
 #homeView .card .activityRow:is(.tap,:has(.tfName)):hover{--text:var(--color-text-primary);--muted:var(--color-text-muted);--title:var(--color-text-primary);color:var(--text)}
+/* buttons and selections (primary buttons, chosen segments, tabs and chips, Today, the view buttons, ticked boxes, the power
+   when on) in Home Assistant's blue with white, in both modes, as the switches are (Matt, 3 Dec: "that weird gray brown…
+   needs to be just all the same Home Assistant blue"; the HomeCore demo's 79f6b61). Tooltips, toasts and badges aren't
+   selections: they keep the ink */
+#app{--bright:#03a9f4;--segment-fill:#03a9f4;--on-bright:#ffffff}
+#app :is(.tfMoreDots.hcMorePageIcons button[aria-selected="true"],.hcMorePower.on:not(.tfMore *)){background:#03a9f4;color:#ffffff}
+#app :is(.toast,.tfTooltip,.densityBadge){background:var(--color-fill-bright);color:var(--color-text-on-bright)}
