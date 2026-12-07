@@ -224,7 +224,7 @@ export function stretchTo(ind, l0, w0, l1, w1) {
 export function installSegments(root) {
   // every segmented choice in the demo: settings, weather, the board menu, the device popups' modes, Activity's When,
   // Devices' Show as and the map's People, Devices and Zones
-  const GROUP = ':is(.themeChoice,.wbSegments,.tfHeightTabs,.hcSeg,.tfSeg)';
+  const GROUP = ':is(.themeChoice,.wbSegments,.tfHeightTabs,.hcSeg,.tfSeg,.hcLabModes)';
   const onOf = (g) => g.querySelector(':scope>[aria-pressed="true"],:scope>[aria-checked="true"],:scope>.active');
   const indexOf = (g, b) => (b ? [...g.children].indexOf(b) : -1);
   root.addEventListener('click', (e) => {
