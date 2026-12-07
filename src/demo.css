@@ -6,7 +6,7 @@
 .hcI{display:block;width:var(--glyph-size);height:var(--glyph-size);fill:currentColor;flex:none}
 
 /* ---------- the rail (desktop): logo, search, the pages in the middle, you at the bottom ---------- */
-.hcRail{position:fixed;z-index:90;inset:0 auto 0 0;width:var(--hc-rail);display:flex;flex-direction:column;align-items:center;gap:var(--ha-space-6);padding:var(--ha-space-4) 0;background:none} /* no line between it and the page (Matt, 12 Nov), and no background of its own: the page's shows through (17 Nov) */
+.hcRail{position:fixed;z-index:90;inset:0 auto 0 0;width:var(--hc-rail);display:flex;flex-direction:column;align-items:center;gap:var(--ha-space-6);padding:var(--ha-space-5) 0;background:none} /* no line between it and the page (Matt, 12 Nov), and no background of its own: the page's shows through (17 Nov) */
 .hcRailMain{flex:1;display:flex;flex-direction:column;justify-content:center;gap:var(--ha-space-3)}
 /* the logo, half its size (Matt, 9 Nov: 20), is the Home button: full colour on Home, dimmed elsewhere */
 .hcLogo{display:grid;place-items:center;width:var(--chip-size);height:var(--chip-size)}
@@ -126,7 +126,7 @@
 .hcPill.on{background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--primary);box-shadow:none}
 
 /* ---------- a row: HomeCore's tile head (icon chip, name, line under it) as a button ---------- */
-.hcRow{display:grid;grid-template-columns:var(--chip-size) minmax(0,1fr);align-items:center;gap:var(--ha-space-3);width:100%;min-height:var(--tile-min);padding:var(--ha-space-2);border:0;border-radius:var(--r-tile);background:transparent;color:var(--text);text-align:start;cursor:pointer;transition:background .15s ease,box-shadow .15s ease}
+.hcRow{display:grid;grid-template-columns:var(--chip-size) minmax(0,1fr);align-items:center;gap:var(--ha-space-3);width:100%;min-height:var(--tile-min);padding:var(--ha-space-2) var(--ha-space-3);border:0;border-radius:var(--r-tile);background:transparent;color:var(--text);text-align:start;cursor:pointer;transition:background .15s ease,box-shadow .15s ease}
 .hcRow:not(.hcStatic):hover,.hcRow.active{background:var(--tile);box-shadow:inset 0 0 0 .2px var(--line),inset 0 -.4px 0 var(--line)}
 .hcRow.hcStatic{cursor:default}
 .hcRowText{display:grid;min-width:0}
@@ -135,7 +135,7 @@
 
 /* ---------- Search and Oops: Matt's popups (Figma "Popup · Search" and "Popup · Oops", 9 Nov): padding 20, a 28 title,
    16 lines, an illustration in a 28 corner (as drawn), cropped as it is in Figma ---------- */
-.hcArtPop{padding:var(--ha-space-4);outline:none}
+.hcArtPop{padding:var(--ha-space-5);outline:none}
 .hcSearchBox{width:597px;max-height:calc(100dvh - 32px);gap:var(--ha-space-3)}
 .hcArtTitle{font:500 28px/32.2px var(--font-tile);color:var(--text)}
 .hcArtHint{margin:0;padding:var(--ha-space-1) var(--ha-space-2);font:400 16px/22.4px var(--font);color:var(--muted)}
@@ -250,7 +250,7 @@
 :is(.hcPage,.hcSearchPop) .tfIcon[data-light]{background-color:var(--light-soft);color:var(--light-ink)}
 .tfIcon>img{display:block;width:100%;height:100%;object-fit:cover}
 /* the phone's menu and ⋯: a plain icon beside each name, as on the rail */
-.hcNavRow{grid-template-columns:24px minmax(0,1fr);gap:var(--ha-space-4);padding:var(--inset) var(--ha-space-4)}
+.hcNavRow{grid-template-columns:24px minmax(0,1fr);gap:var(--ha-space-4);padding:var(--ha-space-2) var(--ha-space-3)}
 .hcNavIcon{display:grid;place-items:center;width:24px;height:24px;color:var(--muted)}
 .hcNavIcon .hcI{width:24px;height:24px}
 .hcNavRow:hover .hcNavIcon{color:var(--text)}
@@ -270,8 +270,8 @@
 /* the first and last rows' controls 18 from the card's top and bottom too */
 #app.hcDemo #settingsView .toggleList{padding-block:var(--ha-space-1)}
 /* Devices: a device's chip 18 in from its card (10 + 8), so its 16 corner nests in the card's 34 */
-.hcDevTable :is(th,td):first-child{padding-left:var(--ha-space-2)}
-.hcDevTable :is(th,td):last-child{padding-right:var(--ha-space-2)}
+.hcDevTable :is(th,td):first-child{padding-left:var(--ha-space-3)}
+.hcDevTable :is(th,td):last-child{padding-right:var(--ha-space-3)}
 /* the map card: tiles 10 in (24), its controls 18 in (16) */
 #homeView .hcMapCard>.hcMapTop{display:flex;align-items:center;gap:var(--ha-space-2);margin:var(--ha-space-2) var(--ha-space-2) 0}
 #homeView .hcMapCard>.hcMoreInfo{margin:var(--ha-space-1) var(--ha-space-2) var(--ha-space-2)}
@@ -328,7 +328,7 @@
 
 /* the Oops popup: HomeCore's popup, 400 wide, 20 in (Matt, 9 Nov; Figma "Oops popup · to edit") */
 .hcOops{z-index:300}
-.hcOopsCard{width:465px;padding:var(--ha-space-4);gap:var(--ha-space-3)}
+.hcOopsCard{width:465px;padding:var(--ha-space-5);gap:var(--ha-space-3)}
 .hcOopsTitle{font:500 28px/1.15 var(--font-tile);letter-spacing:-.01em;color:var(--text)}
 .hcOopsLine{margin:0;font:400 16px/1.4 var(--font);color:var(--text)}
 .hcOopsActions{display:flex;justify-content:flex-end;align-items:center;gap:var(--ha-space-4)}

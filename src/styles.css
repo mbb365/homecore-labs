@@ -360,7 +360,7 @@ button,input{font:inherit}
 }
 .testingZoneInner{
   position:relative;
-  padding:var(--ha-space-4);
+  padding:var(--ha-space-5);
   background:
     linear-gradient(rgba(176,186,199,.045) 0.8px,transparent 0.8px),
     linear-gradient(90deg,rgba(176,186,199,.045) 0.8px,transparent 0.8px),
@@ -570,7 +570,7 @@ button,input{font:inherit}
   border-radius:17.6px;
   display:flex;
   gap:var(--ha-space-1);
-  margin-top:var(--ha-space-4);
+  margin-top:var(--ha-space-5);
   overflow:hidden}
 .progressSegment{
   appearance:none;
@@ -956,7 +956,7 @@ button,input{font:inherit}
 .movementCreator{
   position:relative;
   margin:0 0 var(--ha-space-4);
-  padding:var(--ha-space-4) var(--ha-space-6);
+  padding:var(--ha-space-5) var(--ha-space-6);
   border-radius:22.4px;
   background:var(--card);
   border-top:0.32px solid var(--line);
@@ -979,7 +979,7 @@ button,input{font:inherit}
 .movementCreatorFields{
   display:grid;
   grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);
-  gap:var(--ha-space-4) var(--ha-space-4)}
+  gap:var(--ha-space-4) var(--ha-space-5)}
 .movementCreatorFields[hidden]{display:none!important}
 .movementCreatorFields>label{
   display:grid;
@@ -1198,7 +1198,7 @@ button,input{font:inherit}
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:var(--ha-space-4);
+  gap:var(--ha-space-5);
   text-align:left;
   cursor:pointer
 }
@@ -1265,7 +1265,7 @@ button,input{font:inherit}
 .testingFeedbackThanks{
   grid-area:feedback;
   min-height:176px;
-  padding:var(--ha-space-4);
+  padding:var(--ha-space-5);
   border:0.32px solid var(--line);
   border-radius:16px;
   background:#252525;
@@ -1318,7 +1318,7 @@ button,input{font:inherit}
 .checkinBackdrop{z-index:160}
 .checkinCard{width:min(576px,100%)}
 .checkinCard .sub{margin-top:var(--ha-space-2)}
-.checkinSliders{display:grid;gap:var(--ha-space-3);margin-top:var(--ha-space-4)}
+.checkinSliders{display:grid;gap:var(--ha-space-3);margin-top:var(--ha-space-5)}
 .checkinTile{min-height:0;gap:var(--inset);border:0}
 .scaleEnds{display:flex;justify-content:space-between;margin-top:var(--ha-space-2);color:var(--muted)}
 .rangeTrack:focus-within{outline:2.4px solid var(--primary);outline-offset:2.4px}
@@ -1342,7 +1342,7 @@ button,input{font:inherit}
 
 /* ---- how you've felt this week ---- */
 .feelSection{grid-column:span 12;margin-top:var(--ha-space-4)}
-.feelCard{display:grid;gap:var(--ha-space-4)}
+.feelCard{display:grid;gap:var(--ha-space-5)}
 .feelTop{display:grid;grid-template-columns:minmax(0,1fr) minmax(208px,336px);gap:var(--ha-space-6);align-items:end}
 .feelDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--ha-space-2)}
 .feelDay{min-height:0;gap:var(--ha-space-2)}
@@ -1386,7 +1386,7 @@ button,input{font:inherit}
 /* ---- Apple Health help ---- */
 .helpCard .helpSteps,.helpCard .helpNote{max-width:688px}
 .helpCard .note{margin:0}
-.helpSteps{margin:var(--ha-space-4) 0 0;padding:0;list-style:none;counter-reset:help;display:grid;gap:var(--ha-space-2)}
+.helpSteps{margin:var(--ha-space-5) 0 0;padding:0;list-style:none;counter-reset:help;display:grid;gap:var(--ha-space-2)}
 .helpSteps li{counter-increment:help;display:grid;gap:var(--ha-space-1);position:relative;padding:var(--ha-space-4) var(--ha-space-4) var(--ha-space-4) var(--ha-space-12);border-radius:20.8px;background:var(--tile);color:var(--muted)}
 .helpSteps li::before{content:counter(help);position:absolute;left:14.4px;top:12.8px;width:25.6px;height:25.6px;border-radius:9.6px;display:grid;place-items:center;background:var(--icon-bg);color:var(--text)}
 .helpSteps strong{color:var(--text)}
@@ -1669,8 +1669,8 @@ button,input{font:inherit}
 /* tables sit on the page, not on a card; the outer columns line up with the heading */
 .metaTableWrap{overflow-x:auto}
 .metaTable{width:100%;border-collapse:collapse}
-.metaTable th{text-align:left;color:var(--muted);padding:var(--ha-space-3) var(--ha-space-4);border-bottom:0.32px solid var(--divider);text-transform:uppercase;letter-spacing:.1em}
-.metaTable td{padding:var(--ha-space-3) var(--ha-space-4);border-top:0.32px solid var(--divider);vertical-align:middle;color:var(--soft)}
+.metaTable th{text-align:left;color:var(--muted);padding:var(--ha-space-3);border-bottom:0.32px solid var(--divider);text-transform:uppercase;letter-spacing:.1em}
+.metaTable td{padding:var(--ha-space-3);border-top:0.32px solid var(--divider);vertical-align:middle;color:var(--soft)}
 .metaTable tbody tr:first-child td{border-top:0}
 .metaTable :is(th,td):first-child{padding-left:var(--ha-space-1)}
 .metaTable :is(th,td):last-child{padding-right:var(--ha-space-1)}
@@ -1787,7 +1787,7 @@ button,input{font:inherit}
 
 /* segmented control (Figma "Segmented control"): Edit | Hide | Delete on rows, tabs in Settings */
 .seg{display:flex;align-items:center;gap:var(--ha-space-1);padding:var(--ha-space-1);border-radius:var(--r-inner);background:var(--seg-bg);flex:0 0 auto}
-.segBtn{min-height:38px;padding:0 var(--ha-space-4);border:0;border-radius:var(--r-fine);background:transparent;color:var(--text);cursor:pointer}
+.segBtn{min-height:38px;padding:0 var(--ha-space-5);border:0;border-radius:var(--r-fine);background:transparent;color:var(--text);cursor:pointer}
 .segBtn:hover{background:var(--hover)}
 .moveActions.seg{gap:var(--ha-space-1)}
 .moveActions .segBtn{min-width:100px}
@@ -1802,7 +1802,7 @@ button,input{font:inherit}
 
 .tabs.rubberTabs{padding:var(--ha-space-1);gap:var(--ha-space-1);border:0;border-radius:var(--r-inner);background:var(--seg-bg)}
 .rubberIndicator{top:4px;left:4px;height:calc(100% - 8px);border-radius:var(--r-fine);background:var(--seg-on)}
-.tabs.rubberTabs .tab{min-height:38px;padding:0 var(--ha-space-4)}
+.tabs.rubberTabs .tab{min-height:38px;padding:0 var(--ha-space-5)}
 .tabs.rubberTabs .tab.active{color:var(--text)}
 #app.light .rubberIndicator{box-shadow:0 1px 3px var(--lift)}
 
