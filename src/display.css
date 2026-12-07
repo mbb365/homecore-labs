@@ -1400,12 +1400,12 @@ button.tfAreaIcon{cursor:pointer}
 /* One card: the areas inside are the card's own space, not cards of their own (Matt, 23 Nov: "visually represent as one
    card… all these other subcards inside it, but it all looks just like one space"): no fill, no edge, 10 in like a
    tile in a card */
-#app.tfDash .tfDash-flow>.hcFlow>.tfRoomTile{padding:10px;border-radius:24px;background:none;box-shadow:none}
+#app.tfDash .tfDash-flow>.hcFlow>.tfRoomTile{padding:var(--ha-space-2);border-radius:24px;background:none;box-shadow:none}
 #app.tfDash .tfDash-flow>.hcFlow>.tfRoomTile[data-rows="1"]{justify-content:center}
 /* the lab's pick of display: the segmented control (track 4 in, segments 38, the picked one bright) */
 #app.tfDash .hcLabBar{display:flex}
-.hcLabModes{display:inline-flex;gap:4px;padding:4px;border-radius:16px;background:var(--tile);box-shadow:var(--hc-hair-all)}
-.hcLabModes>button{height:38px;padding:0 16px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:600 14px/20px var(--font-tile);cursor:pointer;white-space:nowrap}
+.hcLabModes{display:inline-flex;gap:var(--ha-space-1);padding:var(--ha-space-1);height:44px;box-sizing:border-box;border-radius:16px;background:var(--tile);box-shadow:var(--hc-hair-all)}
+#app .hcLabModes>button{height:36px;padding:0 var(--ha-space-4);border:0;border-radius:12px!important;background:transparent;color:var(--muted);font:600 14px/20px var(--font-tile);cursor:pointer;white-space:nowrap}
 .hcLabModes>button:hover:not([aria-pressed="true"]){color:var(--text)}
 .hcLabModes>button[aria-pressed="true"]{background:var(--bright);color:var(--on-bright)}
 /* One card · full: the area cards' content, all inside one card (no card of their own), on the board's columns */
@@ -1414,7 +1414,7 @@ button.tfAreaIcon{cursor:pointer}
 #app.tfDash .tfDash-flowfull.hcFlowScroll>.hcFlowFull{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
 #app.tfDash .tfDash-flowfull>.hcFlowFull>.tfRoomTile{grid-column:auto;grid-row:auto;min-width:0;height:auto;box-sizing:border-box;background:none;box-shadow:none}
 /* on a phone the areas are half the card: 10 in, as a tile in a card, so three devices fit on their line */
-@media(max-width:620px){#app.tfDash .tfDash-flowfull>.hcFlowFull>.tfRoomTile{padding:10px}#app.tfDash .tfDash-flowfull>.hcFlowFull{gap:10px}}
+@media(max-width:620px){#app.tfDash .tfDash-flowfull>.hcFlowFull>.tfRoomTile{padding:var(--ha-space-2)}#app.tfDash .tfDash-flowfull>.hcFlowFull{gap:var(--ha-space-2)}}
 /* the lab's resize handles (Edit): a strip along each side and a square at each corner; the bottom-right corner
    always shows its mark, a side shows its pill when pointed at or pulled */
 .hcRzBox{position:absolute;inset:0;z-index:4;pointer-events:none}
@@ -1473,7 +1473,7 @@ button.tfAreaIcon{cursor:pointer}
 .tfBoardMenu .hcFreeHint{padding:0 10px;color:var(--muted);font:400 14px/20px var(--font);white-space:nowrap}
 /* One card · compact at one row: the summaries strip (Matt, 24 Nov): no title, rows 60 as wide as they need (200 at
    least), no gaps, as few lines as hold them all (--strip-cols), the card 10 in and as tall as its lines */
-#app.tfBoard .tfBoardItem.tfDashCard.tfDash-flow.hcFlowStrip{padding:10px} /* over the XS card's none: the strip is 10 in, as the summaries are */
+#app.tfBoard .tfBoardItem.tfDashCard.tfDash-flow.hcFlowStrip{padding:var(--ha-space-3)} /* over the XS card's none: the strip is 12 in, as the summaries are */
 #app.tfDash .tfDash-flow.hcFlowStrip>.activityHeader{display:none}
 #app.tfDash .tfDash-flow.hcFlowStrip>.hcFlow{flex:none;contain:none;overflow:hidden;gap:0;grid-template-columns:repeat(var(--strip-cols,3),auto);grid-template-rows:none;grid-auto-rows:60px;justify-content:start;align-content:start}
 #app.tfDash .tfDash-flow.hcFlowStrip>.hcFlow>.tfRoomTile{min-width:200px;height:var(--tile-min);padding:var(--ha-space-2)}
@@ -1588,11 +1588,11 @@ button.tfAreaIcon{cursor:pointer}
 
 /* Home's time and date on the name's line (Matt, 26 Nov: "in line with the bottom of the main title"), the greeting's size in a thin weight, ending with the summaries */
 #app.tfOverview .tfDashTitle .hcTitleLine{display:flex;align-items:baseline;justify-content:space-between;gap:var(--ha-space-4)}
-#app.tfOverview .tfDashTitle .hcHomeClock{margin-inline-end:var(--sums-end,0px);font:300 20px/1.2 var(--font-tile);letter-spacing:0;white-space:pre;font-variant-numeric:tabular-nums;color:var(--text)}
+#app.tfOverview .tfDashTitle .hcHomeClock{margin-inline-end:var(--sums-end,0px);font:500 20px/1.2 var(--font-tile);letter-spacing:0;white-space:pre;font-variant-numeric:tabular-nums;color:var(--text)}
 
 /* Home's weather above the time and date, its end with theirs (Matt, 26 Nov): no background, the icon (it opens the
    Weather page), what it's doing, the temperature, in the clock's type */
-#app.tfOverview .tfDashTitle .hcHomeWx{position:absolute;right:var(--wx-end,var(--sums-end,0px));bottom:var(--wx-above,40px);display:flex;align-items:center;gap:var(--ha-space-3);font:300 20px/24px var(--font-tile);letter-spacing:0;color:var(--text);white-space:nowrap}
+#app.tfOverview .tfDashTitle .hcHomeWx{position:absolute;right:var(--wx-end,var(--sums-end,0px));bottom:var(--wx-above,40px);display:flex;align-items:center;gap:var(--ha-space-3);font:500 20px/24px var(--font-tile);letter-spacing:0;color:var(--text);white-space:nowrap}
 #app.tfOverview .tfDashTitle .hcHomeWxIcon{flex:none;display:block;width:40px;height:40px;border:0;padding:0;border-radius:12px;background:none;cursor:pointer}
 #app.tfOverview .tfDashTitle .hcHomeWxIcon .wbWx{width:40px;height:40px;border-radius:12px}
 #app.tfOverview .tfDashTitle .hcHomeWxIcon:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
@@ -1614,10 +1614,8 @@ button.tfAreaIcon{cursor:pointer}
 /* a page's back button: the faint chip, as Home's weather icon, so it still reads as a button */
 #app :is(.tfAreaHead .back,#settingsBack,.settingsHeader>.back){width:40px;height:40px;border-radius:12px!important;background:color-mix(in srgb,var(--text) 10%,transparent);color:color-mix(in srgb,var(--text) 80%,transparent);box-shadow:none}
 #app :is(.tfAreaHead .back,#settingsBack,.settingsHeader>.back):hover{background:color-mix(in srgb,var(--text) 16%,transparent)}
-/* icon chips are rounded squares, never near-circles: 12 corners on the 40 (a third less round than 16) */
-#app .tfIcon,#app .tfIcon::before{border-radius:12px!important}
-/* an area card's chips closer together, so four fit at their full 40 */
-#app .tfRoomTile .tfRoomDevices{gap:8px}
+/* (icon chips back to the demo's 16 corner and an area card's chips to its 12 apart: Labs had 12 corners and 8 apart
+   since 26 Nov; Matt, 7 Dec: "labs should look like the demo in spacing etc.") */
 /* popups (a summary's window, more info, sheets): the card colour at 80%, frosted, the theme's words, and an edge you
    can see (Matt, 26 Nov: "the background for it should be about 80%… a noticeable stroke") */
 #app :is(.tfMore,.tfMore.wide,.hcSumsPop,.sheet,.modal,.hcDrawerPanel){background:color-mix(in srgb,var(--color-bg-card) 80%,transparent)!important;-webkit-backdrop-filter:blur(28px) saturate(1.1)!important;backdrop-filter:blur(28px) saturate(1.1)!important;
@@ -1771,3 +1769,6 @@ button.tfAreaIcon{cursor:pointer}
 #app{--bright:#03a9f4;--segment-fill:#03a9f4;--on-bright:#ffffff}
 #app :is(.tfMoreDots.hcMorePageIcons button[aria-selected="true"],.hcMorePower.on:not(.tfMore *)){background:#03a9f4;color:#ffffff}
 #app :is(.toast,.tfTooltip,.densityBadge){background:var(--color-fill-bright);color:var(--color-text-on-bright)}
+/* the overview's type, option D (Matt, 3 Dec; the HomeCore demo's 33b794a): the clock, date and weather in the greeting's
+   weight (500), and area names and card titles at the greeting's size and weight, 20 / 500 */
+#app #homeView :is(.activityTitle,.tfRoomTile>.tfActionHead .tfName>.activityRowName){font:500 20px/1.2 var(--font-tile);letter-spacing:0}

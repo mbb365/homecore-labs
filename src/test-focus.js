@@ -2598,9 +2598,9 @@ export function mountTestFocus(root, { config, getHass }) {
     const shown = items.filter((it) => !hidden.has(it.key) && getComputedStyle(it.el).display !== 'none');
     // the dashboard's columns and gap (Matt, 17 Nov: Home's cards as wide as the custom dashboard's): as many columns as fit
     // at 200 or more, stretched to fill the page, 16 apart; two across on a phone
-    // twice the dashboard's 16 between Home's cards on a wider screen (Matt, 26 Nov: "double the space between the cards on
-    // this dashboard page"), its columns worked out with that gap
-    const gap = phone ? PEG_GAP : 2 * PEG_GAP, cols = phone ? { n: 2, w: Math.floor((W - gap) / 2) } : (() => {
+    // 16 between Home's cards, as the demo has them (Labs had twice that since 26 Nov; Matt, 7 Dec: "labs should look like the
+    // demo in spacing")
+    const gap = PEG_GAP, cols = phone ? { n: 2, w: Math.floor((W - gap) / 2) } : (() => {
       const n = Math.max(1, Math.floor((W + gap) / (PEG_MIN + gap)));
       return { n, w: Math.max(1, Math.min(PEG_MAX, Math.floor((W - (n - 1) * gap) / n))) };
     })();
