@@ -2152,9 +2152,10 @@ export function mountTestFocus(root, { config, getHass }) {
       (overview ? '<span class="hcTitleLine">' + name + '<span class="hcHomeClock" data-wx-clock>' + esc(wxClock()) + '</span></span>' + homeWxTile() : esc(getHass()?.config?.location_name || 'Home')) + '</h1>';
   };
   const pushSums = (out, sums, order = null) => { if (sums.length) out.push({ key: 'sums', wrap: (inner) => '<div class="tfDashBarRow" data-tf data-k="sums"' + (order != null ? ' style="order:' + order + (headW ? ';width:' + headW + 'px' : '') + '"' : '') + '>' + dashWrap('tfDash-bar', 'sums-bar', 'Summaries', false)(inner).replace(' data-tf', '').replace('<section ', order != null && homeBarW ? '<section style="width:' + homeBarW + 'px" ' : '<section ') + '</div>', tiles: sums.map((s) => ({ key: 'sum:' + s.key, html: summaryRow(s) })) }); };
-  // the On icons lab's phone (?tint) has only four devices on Home (Matt, 8 Dec: "give us 2 lights and 2 other devices"):
-  // two lights that are on (a coloured one first), the made-up thermostat (heating) and curtains (open), which are
-  // always on and touch nothing real; picked once, so turning one off doesn't swap it for another
+  // the On icons lab's phone (?tint): Home as it is, with two lights and two other devices in its Favourites too (Matt,
+  // 8 Dec: "give us 2 lights and 2 other devices… add the lights to the current setup"): two lights that are on (a
+  // coloured one first), the made-up thermostat (heating) and curtains (open), which are always on and touch nothing
+  // real; picked once, so turning one off doesn't swap it for another; only shown there, never saved
   let tintTest = null;
   function tintTestIds() {
     if (tintTest?.length === 4) return tintTest;
@@ -2168,10 +2169,6 @@ export function mountTestFocus(root, { config, getHass }) {
     if (AREAS_LAB && !overview) return areasLab(out);
     out.dash = true;
     out.push({ key: 'dash:title', html: dashTitle() });
-    if (overview && TRYING) {
-      out.push({ key: 'favs', wrap: dashWrap('tfDash-favs', 'favs', 'Favourites', true), tiles: tintTestIds().map((id) => ({ key: 'fav:' + id, html: deviceRow(id, { area: true }) })) });
-      return out;
-    }
     // the summaries: a row of their own, the bar only as wide as its tiles
     pushSums(out, sums);
     // the note is HomeCore's tile (Matt, 26 Nov: "It should just look like a tile card that we have… following that same
@@ -2181,7 +2178,7 @@ export function mountTestFocus(root, { config, getHass }) {
       '<span class="activityRowMeta">A tile or a card</span></span></span></button>' });
     if (!overview && areasShown().length) out.push({ key: 'areas', html: areasHtml(0) });
     // what you've starred always shows, from any room; only the suggestions that fill the card keep to the dashboard's rooms
-    const favs = dashFavourites();
+    const favs = overview && TRYING ? [...new Set([...dashFavourites(), ...tintTestIds()])] : dashFavourites();
     if (favs.length) out.push({ key: 'favs', wrap: dashWrap('tfDash-favs', 'favs', 'Favourites', true), tiles: favs.map((id) => ({ key: 'fav:' + id, html: deviceRow(id, { area: true }) })) });
     if (overview) {
       // Energy today, as on Dashboards (Matt, 12 Nov: "add energy stuff"), once switched on in Edit Home page (off to start
