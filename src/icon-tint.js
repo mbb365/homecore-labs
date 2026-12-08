@@ -8,7 +8,7 @@ const KEY = 'hc-icon-tint';
 export const TINT_DEFAULTS = Object.freeze({ mix: 55, colour: '', ink: '', target: 3 });
 export const TINT = { ...TINT_DEFAULTS };
 // only the On icons lab's phone (?tint) takes the values being tried; every other page keeps Labs' own look
-const TRYING = new URLSearchParams(location.search).has('tint');
+export const TRYING = new URLSearchParams(location.search).has('tint');
 export const readTint = () => {
   try { return { ...TINT_DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (_e) { return { ...TINT_DEFAULTS }; }
 };

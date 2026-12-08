@@ -14,7 +14,7 @@ import { haSpace } from './space.js';
 import { wbSmoothIcon } from './weather-bento-art.js';
 import { createCoverArt, coverKind } from './cover-art.js';
 import { cardInk, parseColour, hexRgb, rgbHex } from './look.js';
-import { TINT, tintFill } from './icon-tint.js';
+import { TINT, TRYING, tintFill } from './icon-tint.js';
 import { M, EASE, smoothD, gridLines, drawLine, stretchTo, closeDialog, toastBody, toastIn, toaster, springStep, squash, reduced } from './motion.js';
 import { playCardsIn } from './intro.js';
 // HomeCore's icon for a Material Design one, by name (19 Nov); the demo's own inline icons use it too (demo-icons.js)
@@ -2152,10 +2152,26 @@ export function mountTestFocus(root, { config, getHass }) {
       (overview ? '<span class="hcTitleLine">' + name + '<span class="hcHomeClock" data-wx-clock>' + esc(wxClock()) + '</span></span>' + homeWxTile() : esc(getHass()?.config?.location_name || 'Home')) + '</h1>';
   };
   const pushSums = (out, sums, order = null) => { if (sums.length) out.push({ key: 'sums', wrap: (inner) => '<div class="tfDashBarRow" data-tf data-k="sums"' + (order != null ? ' style="order:' + order + (headW ? ';width:' + headW + 'px' : '') + '"' : '') + '>' + dashWrap('tfDash-bar', 'sums-bar', 'Summaries', false)(inner).replace(' data-tf', '').replace('<section ', order != null && homeBarW ? '<section style="width:' + homeBarW + 'px" ' : '<section ') + '</div>', tiles: sums.map((s) => ({ key: 'sum:' + s.key, html: summaryRow(s) })) }); };
+  // the On icons lab's phone (?tint) has only four devices on Home (Matt, 8 Dec: "give us 2 lights and 2 other devices"):
+  // two lights that are on (a coloured one first), the made-up thermostat (heating) and curtains (open), which are
+  // always on and touch nothing real; picked once, so turning one off doesn't swap it for another
+  let tintTest = null;
+  function tintTestIds() {
+    if (tintTest?.length === 4) return tintTest;
+    const lights = Object.keys(states).filter((id) => id.startsWith('light.') && states[id].state !== 'unavailable')
+      .sort((a, b) => (states[b].state === 'on') - (states[a].state === 'on') || COLOUR_MODES.includes(attr(b).color_mode) - COLOUR_MODES.includes(attr(a).color_mode)).slice(0, 2);
+    const made = (d, test = () => true) => Object.keys(states).find((id) => id.startsWith(d + '.') && isMadeUp(id) && test(id));
+    tintTest = [...lights, made('climate'), made('cover', (id) => /curtain/.test(id))].filter(Boolean);
+    return tintTest;
+  }
   function dashboard(out, sums) {
     if (AREAS_LAB && !overview) return areasLab(out);
     out.dash = true;
     out.push({ key: 'dash:title', html: dashTitle() });
+    if (overview && TRYING) {
+      out.push({ key: 'favs', wrap: dashWrap('tfDash-favs', 'favs', 'Favourites', true), tiles: tintTestIds().map((id) => ({ key: 'fav:' + id, html: deviceRow(id, { area: true }) })) });
+      return out;
+    }
     // the summaries: a row of their own, the bar only as wide as its tiles
     pushSums(out, sums);
     // the note is HomeCore's tile (Matt, 26 Nov: "It should just look like a tile card that we have… following that same
