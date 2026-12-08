@@ -67,6 +67,8 @@ export function mountLook(root, { toast }) {
   try { s = migrate({ ...BLANK, ...JSON.parse(read(KEY, '{}')) }); } catch (_e) { /* the theme */ }
   img = read(IMG_KEY, null);
   if (s.bg === 'image' && !img) s.bg = 'theme';
+  // a page held to one theme (?theme=dark: the On icons lab's phone) has that theme's own background, not a sky or photo
+  if (new URLSearchParams(location.search).has('theme')) s.bg = 'theme';
   const gradOf = () => (s.bg === 'dynamic' ? dynGrad() : s.bg === 'gradient' ? (GRADS[s.gradient] ? s.gradient : 'dawn') : null);
   const style = document.createElement('style');
   root.appendChild(style);

@@ -519,6 +519,8 @@
 #app.hcRailAuto #homeView{transition:translate .6s cubic-bezier(.2,0,0,1)}
 #app.hcRailAuto:is(:not(.tfOverview),.tfWeatherOpen) #homeView{translate:none}
 #app.hcRailAuto.tfOverview:not(.hcRailOpen):not(.tfWeatherOpen) #homeView{translate:var(--rail-x,-80px) 16px} /* 40 down sat too low (Matt, 26 Nov: "move it up a bit") */
+/* a phone has no side menu to hide, so Home isn't shifted for one (it cut the page off on the left) */
+@media(max-width:620px){#app.hcRailAuto.tfOverview:not(.hcRailOpen):not(.tfWeatherOpen) #homeView{translate:none}}
 @media (max-width:900px){#app.hcRailAuto .hcRailHint,#app.hcRailAuto .hcRailZone{display:none}#app.hcRailAuto:not(.hcRailOpen) #homeView{translate:none}}
 @media (prefers-reduced-motion:reduce){#app.hcRailAuto #homeView,#app.hcRailAuto .hcRail{transition:none}}
 /* the Dock's magnifying: each icon grows smoothly, the one being pointed at white */

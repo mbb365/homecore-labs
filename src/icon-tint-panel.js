@@ -1,10 +1,9 @@
 // The On icons panel (Matt, 8 Dec): try the fill behind an icon while its device is on (its brightness from black
 // through its colour to white, one colour for everything or each device's own, the icon's colour on it) and see, live,
-// whether every lit icon on the page passes. On the dev server only: demo-shell.js loads it behind
-// import.meta.env.DEV, so the built site never has it. To take it out: delete this file and its line in demo-shell.js.
-import { TINT, TINT_DEFAULTS, saveTint } from './icon-tint.js';
+// whether every lit icon passes. It sits on its own page (pages/icon-tint-page.js) beside a phone running Home in dark
+// mode, and measures and redraws what's in that phone.
+import { TINT_DEFAULTS, readTint, saveTint } from './icon-tint.js';
 
-const FOLD_KEY = 'hc-icon-tint-folded';
 const NEED = 3; // WCAG 2.2, 1.4.11 Non-text contrast: icons and the parts that show a state, 3:1 against what's next to them
 
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -31,6 +30,8 @@ function rgba(css) {
   return c;
 }
 const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]));
+// an element's own window's styles (the phone's page is another window)
+const gcs = (n) => n.ownerDocument.defaultView.getComputedStyle(n);
 const up = (n) => n.parentElement || n.getRootNode()?.host || null;
 // a background's gradients at one point on the page (the page's soft washes, a card's sheen): radial and linear ones
 // worked out where the icon is; any other kind as the average of its colours
@@ -91,8 +92,9 @@ function gradientAt(img, el, px, py, fixed) {
   if (!img || img === 'none' || !img.includes('gradient')) return null;
   // a fixed background is the window's size and stays put: an icon further down the page is under it wherever it's
   // scrolled to, so it's taken at the nearest point in the window
-  const b = fixed ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : el.getBoundingClientRect();
-  if (fixed) { px = Math.min(Math.max(px, 0), innerWidth); py = Math.min(Math.max(py, 0), innerHeight); }
+  const view = el.ownerDocument.defaultView, W = view.innerWidth, H = view.innerHeight;
+  const b = fixed ? { left: 0, top: 0, width: W, height: H } : el.getBoundingClientRect();
+  if (fixed) { px = Math.min(Math.max(px, 0), W); py = Math.min(Math.max(py, 0), H); }
   const layers = splitTop(img).filter((l) => l !== 'none').map((l) => layerAt(l, b.width, b.height, px - b.left, py - b.top)).filter(Boolean);
   if (!layers.length) return null;
   // the first is on top: lay each on the ones under it
@@ -107,7 +109,7 @@ function gradientAt(img, el, px, py, fixed) {
 function behind(el, page, px, py) {
   const layers = [];
   for (let n = el; n && n.nodeType === 1; n = up(n)) {
-    const cs = getComputedStyle(n), g = gradientAt(cs.backgroundImage, n, px, py, cs.backgroundAttachment.startsWith('fixed')), c = rgba(cs.backgroundColor);
+    const cs = gcs(n), g = gradientAt(cs.backgroundImage, n, px, py, cs.backgroundAttachment.startsWith('fixed')), c = rgba(cs.backgroundColor);
     if (g) layers.push(g);
     if (c[3] > 0) layers.push(c);
     if (c[3] >= 0.99 || (g && g[3] >= 0.99)) break;
@@ -124,7 +126,7 @@ const nameOf = (el) => {
 // summary's, or an area card's device with no fill: icon on its card)
 function measure(app) {
   const dark = !app.classList.contains('light');
-  const page = rgba(getComputedStyle(app).backgroundColor);
+  const page = rgba(gcs(app).backgroundColor);
   const base = page[3] > 0.99 ? page : dark ? [17, 17, 17] : [250, 248, 245];
   const out = [];
   app.querySelectorAll('.tfIcon').forEach((ic) => {
@@ -135,7 +137,7 @@ function measure(app) {
     const sum = ic.closest('.tfSum,.hcHeSum');
     const sumLit = sum && /--sum-d/.test(sum.getAttribute('style') || '');
     if (!lit && !sumLit) return;
-    const cs = getComputedStyle(ic);
+    const cs = gcs(ic);
     const ink = rgba(cs.color), fill = rgba(cs.backgroundColor);
     const card = behind(up(ic), base, r.left + r.width / 2, r.top + r.height / 2);
     if (fill[3] > 0.5) {
@@ -149,11 +151,8 @@ function measure(app) {
 }
 
 const CSS = `
-  .hcIconTint{position:fixed;z-index:400;left:16px;bottom:16px;width:316px;max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;
-    padding:14px 16px 16px;border-radius:20px;background:var(--card);color:var(--text);font:400 13px/1.35 var(--font);scrollbar-width:thin;
-    box-shadow:0 8px 32px rgba(0,0,0,.2),var(--hc-hair-all,0 0 0 .5px rgba(0,0,0,.1))}
-  .hcIconTint.min{width:auto;padding:8px 8px 8px 14px}
-  .hcIconTint.min>:not(.hcItHead){display:none}
+  .hcIconTint{box-sizing:border-box;width:100%;max-width:380px;padding:14px 16px 16px;border-radius:20px;background:var(--card);color:var(--text);
+    font:400 13px/1.35 var(--font);box-shadow:var(--hc-hair-all,0 0 0 .5px rgba(0,0,0,.1))}
   .hcItHead{display:flex;align-items:center;gap:8px}
   .hcItHead b{flex:1;font:600 14px/20px var(--font-tile)}
   .hcIconTint h4{margin:14px 0 6px;font:600 12px/16px var(--font-tile);color:var(--muted)}
@@ -194,14 +193,16 @@ const fmt = (r) => (r == null ? '–' : (Math.floor(r * 10) / 10).toFixed(1) + '
 const mixText = (m) => (m === 0 ? 'Its colour' : Math.abs(m) + '% ' + (m < 0 ? 'black' : 'white'));
 const mark = (ok) => '<span class="hcItMark ' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'Pass' : 'Fail') + '</span>';
 
-export function mountIconTint(app, homecore) {
+// target: app() is the phone's #app (null while it starts), retint() has it draw its lit icons again
+export function mountIconTint(container, target) {
   const style = document.createElement('style');
   style.textContent = CSS;
-  app.appendChild(style);
+  container.appendChild(style);
+  // the values being tried: this page's own copy, saved for the phone (Labs' own pages don't read them)
+  const TINT = readTint();
   const box = Object.assign(document.createElement('div'), { className: 'hcIconTint' });
-  box.setAttribute('role', 'dialog');
+  box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'On icons');
-  try { if (localStorage.getItem(FOLD_KEY) === '1') box.classList.add('min'); } catch (_e) { /* open */ }
 
   const seg = (k, a, b, on) => '<div class="hcItSeg" role="group">' +
     '<button type="button" data-seg="' + k + '" data-v="0" aria-pressed="' + !on + '">' + a + '</button>' +
@@ -209,8 +210,7 @@ export function mountIconTint(app, homecore) {
   const swatch = (k, value, label) => '<label class="hcItSwatch' + (value ? '' : ' off') + '"' + (value ? ' style="background:' + value + '"' : '') +
     '><input type="color" data-colour="' + k + '" value="' + (value || '#03a9f4') + '" aria-label="' + label + '"></label>';
   const controls = () =>
-    '<div class="hcItHead"><b>On icons</b><button type="button" class="hcItBtn" data-fold aria-label="Fold">' + (box.classList.contains('min') ? '+' : '–') + '</button></div>' +
-    '<h4>Fill behind the icon</h4>' +
+    '<div class="hcItHead"><b>Fill behind the icon</b></div>' +
     '<div class="hcItRow"><span>Colour</span>' + seg('colour', 'Each device’s', 'One colour', Boolean(TINT.colour)) + swatch('colour', TINT.colour, 'Fill colour') + '</div>' +
     '<div class="hcItRow"><span>Brightness</span><input type="range" min="-100" max="100" step="1" value="' + TINT.mix + '" data-mix aria-label="Fill brightness, from black through its colour to white"><output data-mix-out>' + mixText(TINT.mix) + '</output></div>' +
     '<h4>The icon on it</h4>' +
@@ -223,7 +223,9 @@ export function mountIconTint(app, homecore) {
   let lastScore = '';
   function score() {
     const el = box.querySelector('[data-score]');
-    if (!el || box.classList.contains('min')) return;
+    const app = target.app();
+    if (!el) return;
+    if (!app) { el.innerHTML = '<div class="hcItVerdict"><span>The phone is starting\u2026</span></div>'; lastScore = ''; return; }
     const all = measure(app);
     const filled = all.filter((x) => x.fill), bare = all.filter((x) => !x.fill);
     const worst = (list, k) => list.reduce((m, x) => (x[k] != null && (m == null || x[k] < m[k]) ? x : m), null);
@@ -245,13 +247,13 @@ export function mountIconTint(app, homecore) {
     const low = (x) => Math.min(x.onFill ?? 99, x.onCard);
     const rows = [...groups.values()].sort((a, b) => low(a) - low(b)).slice(0, 8);
     const html = !all.length
-      ? '<div class="hcItVerdict"><span>Nothing on this page is on. Open Home or an area with lights on.</span></div>'
+      ? '<div class="hcItVerdict"><span>Nothing in the phone is on. Open Home or an area with lights on.</span></div>'
       : '<div class="hcItVerdict"><span class="hcItBadge ' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'Passes' : 'Fails') + '</span><span>' + passing + ' of ' + all.length + ' lit icons reach 3:1</span></div>' +
         '<ul class="hcItChecks">' + checks.map((c) => '<li><span>' + c.label + '<small>' + c.sub + '</small></span><span>' + fmt(c.r) + '</span>' + mark(c.r >= NEED) + '</li>').join('') + '</ul>' +
         '<ul class="hcItList">' + rows.map((x) => '<li style="background:' + hex(x.card) + '"><span class="hcItChip"' + (x.fill ? ' style="background:' + hex(x.fill) + '"' : '') + '><i style="background:' + hex(x.ink) + '"></i></span>' +
           '<span style="color:' + (lum(x.card) > 0.4 ? '#26221e' : '#f5f3f0') + '"><b>' + x.name + (x.n > 1 ? ' +' + (x.n - 1) : '') + '</b><small style="color:inherit;opacity:.75">' +
           (x.fill ? 'icon ' + fmt(x.onFill) + ' · fill ' + fmt(x.onCard) : 'icon ' + fmt(x.onCard)) + '</small></span>' + mark(low(x) >= NEED) + '</li>').join('') + '</ul>' +
-        '<p class="hcItNote">WCAG 2.2 · 1.4.11 Non-text contrast: an icon, and a fill that is the only sign a device is on, need 3:1 against what’s next to them. Measured on this page, in this theme.</p>';
+        '<p class="hcItNote">WCAG 2.2 · 1.4.11 Non-text contrast: an icon, and a fill that is the only sign a device is on, need 3:1 against what’s next to them. Measured in the phone, in dark mode.</p>';
     if (html !== lastScore) { el.innerHTML = html; lastScore = html; }
   }
 
@@ -260,9 +262,9 @@ export function mountIconTint(app, homecore) {
   const rescore = () => { if (queued) return; queued = setTimeout(() => { queued = 0; score(); }, 200); };
   let retintQueued = 0;
   const apply = () => {
-    saveTint();
+    saveTint(TINT);
     if (retintQueued) return;
-    retintQueued = requestAnimationFrame(() => { retintQueued = 0; homecore.retint(); rescore(); });
+    retintQueued = requestAnimationFrame(() => { retintQueued = 0; target.retint(); rescore(); });
   };
 
   box.addEventListener('input', (ev) => {
@@ -286,22 +288,32 @@ export function mountIconTint(app, homecore) {
       TINT[k] = on ? box.querySelector('[data-colour="' + k + '"]').value : '';
       apply(); draw();
     }
-    if (b.hasAttribute('data-fold')) {
-      box.classList.toggle('min');
-      try { localStorage.setItem(FOLD_KEY, box.classList.contains('min') ? '1' : '0'); } catch (_e) { /* this visit only */ }
-      lastScore = ''; draw();
-    }
     if (b.hasAttribute('data-reset')) { Object.assign(TINT, TINT_DEFAULTS); apply(); draw(); }
     if (b.hasAttribute('data-copy')) {
       navigator.clipboard?.writeText(JSON.stringify(TINT, null, 2)).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy values'; }, 1400); }, () => {});
     }
   });
 
-  // the score follows the page: another page, a device turned on or off, the theme
-  new MutationObserver((ms) => { if (ms.some((m) => !box.contains(m.target))) rescore(); })
-    .observe(app, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-light'] });
-  // an icon fades to its new colour: measure again once it's there
-  app.addEventListener('transitionend', (ev) => { if (/color|background|all/.test(ev.propertyName) && !box.contains(ev.target)) rescore(); });
+  // the score follows the phone: another page in it, a device turned on or off; and an icon fading to its new colour
+  // is measured again once it's there
+  const watch = new MutationObserver(rescore);
+  const faded = (ev) => { if (/color|background|all/.test(ev.propertyName)) rescore(); };
+  let hooked = null;
+  const hook = () => {
+    const a = target.app();
+    if (a === hooked) return;
+    watch.disconnect();
+    hooked?.removeEventListener('transitionend', faded);
+    hooked = a;
+    if (a) {
+      watch.observe(a, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-light'] });
+      a.addEventListener('transitionend', faded);
+    }
+    lastScore = '';
+    rescore();
+  };
   draw();
-  app.appendChild(box);
+  container.appendChild(box);
+  hook();
+  return { hook, destroy() { watch.disconnect(); hooked?.removeEventListener('transitionend', faded); clearTimeout(queued); } };
 }

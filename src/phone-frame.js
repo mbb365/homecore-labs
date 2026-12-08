@@ -87,7 +87,8 @@ export function mountPhoneFrame() {
   const watch = () => {
     const a = app();
     if (!a) { setTimeout(watch, 300); return; }
-    new MutationObserver(() => { const e = a.classList.contains('tfEditing'); if (e !== editing) { editing = e; show(); } }).observe(a, { attributes: true, attributeFilter: ['class'] });
+    // (and on a page with its own phone: hcNoPhone)
+    new MutationObserver(() => { const e = a.classList.contains('tfEditing') || a.classList.contains('hcNoPhone'); if (e !== editing) { editing = e; show(); } }).observe(a, { attributes: true, attributeFilter: ['class'] });
   };
   watch();
   show();

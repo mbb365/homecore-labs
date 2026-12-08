@@ -14,6 +14,8 @@ import { mountLook } from './look.js';
 import { mountIntro } from './intro.js';
 import { closeDialog, toaster } from './motion.js';
 import { IMG } from './images.js';
+import { loadTint } from './icon-tint.js';
+import { renderIconTint } from './pages/icon-tint-page.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -24,7 +26,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 // the Areas lab is a board of its own, apart from Dashboards (Matt, 24 Nov)
 const BOARDS = new Set(['home', 'dashboards', 'areas']);
 // Home's own button went (Matt, 12 Nov): the logo opens Home
-const RAIL = [['dashboards', 'Dashboards', 'mdi:view-dashboard'], ['areas', 'Areas lab', 'mdi:sofa'], ['map', 'Map', 'mdi:tooltip-account'], ['weather', 'Weather', 'mdi:weather-partly-cloudy'], ['devices', 'Devices', 'mdi:devices']];
+const RAIL = [['dashboards', 'Dashboards', 'mdi:view-dashboard'], ['areas', 'Areas lab', 'mdi:sofa'], ['icons', 'On icons lab', 'mdi:palette'], ['map', 'Map', 'mdi:tooltip-account'], ['weather', 'Weather', 'mdi:weather-partly-cloudy'], ['devices', 'Devices', 'mdi:devices']];
 // behind ⋯: the rest of Home Assistant's sidebar today, in its order
 // (Energy, History and Media went: Matt, 9 Nov, "they confuse it")
 // HomeCore's own settings are HomeCore settings (Matt, 9 Nov); Home Assistant's Settings has the cog, above you
@@ -37,7 +39,8 @@ function renderMap(page, ctx) {
   import('./pages/map.js').then((m) => { if (!gone) off = m.renderMap(page, now); });
   return () => { gone = true; off?.(); };
 }
-const PAGES = { devices: renderDevices, map: renderMap, account: renderAccount, activity: renderActivity, config: renderConfig, about: renderAbout };
+// the On icons lab: a phone running Home in dark mode, and the panel that tries the fill behind a lit icon (Matt, 8 Dec)
+const PAGES = { icons: renderIconTint, devices: renderDevices, map: renderMap, account: renderAccount, activity: renderActivity, config: renderConfig, about: renderAbout };
 // Activity is the demo's own page now (Home Assistant's logbook with its filters: Matt, 9 Nov)
 const HOMECORE_PAGES = new Set(['weather']);
 const ROUTES = new Set([...BOARDS, 'settings', ...HOMECORE_PAGES, ...Object.keys(PAGES)]);
@@ -444,8 +447,8 @@ export function mountDemoShell(root, { getHass, homecore }) {
   document.fonts?.ready.then(() => homecore.refit());
   go(location.hash.replace(/^#\/?/, '') || 'home');
   mountIntro(root, app); // the load-in, once
-  // the On icons panel, on the dev server only (never in the built site): delete this line and icon-tint-panel.js to drop it
-  if (import.meta.env.DEV) import('./icon-tint-panel.js').then((m) => m.mountIconTint(app, homecore));
+  // the On icons page's phone reaches in here: its app to measure, and a way to redraw its lit icons
+  window.__hcLabs = { app, retint() { loadTint(); homecore.retint(); } };
   // its tweaker, on the dev server only (never in the built site): delete this line and intro-tweaker.js to drop it
   // (the areas lab has no load-in tweaker: it covered the cards)
   return { go };

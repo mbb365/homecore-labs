@@ -3092,7 +3092,10 @@ upcomingCountSetting.addEventListener('change',()=>saveSetting('upcomingCount',u
    a sun, the device's own light or dark */
 const darkScheme=window.matchMedia?.('(prefers-color-scheme: dark)');
 const sunUp=()=>{let st;try{st=lastStates?.['sun.sun']?.state}catch(_e){/* before the states arrive */}return st?st==='above_horizon':!darkScheme?.matches};
+// a page in a frame can be held to one theme (?theme=dark: the On icons page's phone), whatever the setting is
+const FORCED_THEME=['dark','light'].find(t=>t===new URLSearchParams(location.search).get('theme'));
 function applyTheme(theme){
+  if(FORCED_THEME)theme=FORCED_THEME;
   root.querySelectorAll('.themeBtn').forEach(b=>b.classList.toggle('active',b.dataset.theme===theme));
   const isLight=theme==='light'||(theme==='dynamic'&&sunUp());
   $('app').classList.toggle('light',isLight);
