@@ -444,6 +444,8 @@ export function mountDemoShell(root, { getHass, homecore }) {
   document.fonts?.ready.then(() => homecore.refit());
   go(location.hash.replace(/^#\/?/, '') || 'home');
   mountIntro(root, app); // the load-in, once
+  // the On icons panel, on the dev server only (never in the built site): delete this line and icon-tint-panel.js to drop it
+  if (import.meta.env.DEV) import('./icon-tint-panel.js').then((m) => m.mountIconTint(app, homecore));
   // its tweaker, on the dev server only (never in the built site): delete this line and intro-tweaker.js to drop it
   // (the areas lab has no load-in tweaker: it covered the cards)
   return { go };

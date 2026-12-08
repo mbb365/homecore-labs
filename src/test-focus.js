@@ -14,6 +14,7 @@ import { haSpace } from './space.js';
 import { wbSmoothIcon } from './weather-bento-art.js';
 import { createCoverArt, coverKind } from './cover-art.js';
 import { cardInk, parseColour, hexRgb, rgbHex } from './look.js';
+import { TINT, tintFill } from './icon-tint.js';
 import { M, EASE, smoothD, gridLines, drawLine, stretchTo, closeDialog, toastBody, toastIn, toaster, springStep, squash, reduced } from './motion.js';
 import { playCardsIn } from './intro.js';
 // HomeCore's icon for a Material Design one, by name (19 Nov); the demo's own inline icons use it too (demo-icons.js)
@@ -676,7 +677,7 @@ export function mountTestFocus(root, { config, getHass }) {
      stays clean) and the icon a brighter, richer version of the same hue, never darkened toward grey: full saturation, as
      light as it can be while it still reads on the chip (3:1). A light is its own colour; the rest are Home Assistant's
      state colours */
-  const SOFTEN = 0.55;
+  // (how soft, its colour and the icon on it: icon-tint.js, so they can be tried with the On icons panel)
   // a white light (warm to cool, or brightness only) is the brightness bar's amber, not its kelvin's peach (Matt, 10 Nov:
   // they clashed); a light set to a colour is that colour
   const COLOUR_MODES = ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'];
@@ -708,14 +709,15 @@ export function mountTestFocus(root, { config, getHass }) {
     const h = !d ? 0 : (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
     const l0 = (mx + mn) / 2, s0 = !d ? 0 : d / (1 - Math.abs(2 * l0 - 1)), s = d < 0.1 ? Math.min(s0, 0.25) : 1; // a white light stays soft, not pink
     const hsl = (l) => { const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return [0, 8, 4].map((n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))))); };
-    for (let l = 0.5; up ? l < 0.96 : l > 0.04; l += up ? 0.01 : -0.01) { const c = hsl(l); if (ratio(c, on) >= 3) return 'rgb(' + c.join(',') + ')'; }
+    for (let l = 0.5; up ? l < 0.96 : l > 0.04; l += up ? 0.01 : -0.01) { const c = hsl(l); if (ratio(c, on) >= TINT.target) return 'rgb(' + c.join(',') + ')'; }
     return up ? '#ffffff' : '#26221e';
   }
   // a summary's icon in its colour on the plain chip (Matt, 8 Nov), one for the dark chip and one for the light; a grey
   // summary colour (Maintenance) has no hue, so it keeps the text colour
   const sumInk = (hex) => {
-    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    if (Math.max(...rgb) - Math.min(...rgb) < 26) return '';
+    const own = hexRgb(hex);
+    if (Math.max(...own) - Math.min(...own) < 26) return '';
+    const rgb = TINT.colour ? hexRgb(TINT.colour) : own;
     return ';--sum-d:' + richInk(rgb, [58, 58, 58], true) + ';--sum-l:' + richInk(rgb, [230, 230, 230]);
   };
   // Climate's icon is a soft pastel gradient from warm to cool (Matt, 8 Nov): peach at the top, blue at the foot, through
@@ -724,7 +726,8 @@ export function mountTestFocus(root, { config, getHass }) {
   const climateVars = () => [0, 1, 2].map((i) => '--g' + i + '-d:' + CLIMATE_STOPS.d[i] + ';--g' + i + '-l:' + CLIMATE_STOPS.l[i]).join(';');
   const CLIMATE_DEFS = '<svg class="tfGradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="hcClimateGrad" x1="0" y1="0" x2="0" y2="1">' +
     [0.15, 0.5, 0.85].map((o, i) => '<stop offset="' + o + '" style="stop-color:var(--g' + i + ')"/>').join('') + '</linearGradient></defs></svg>';
-  const colourVars = (rgb) => { const soft = rgb.map((v) => Math.round(v + (255 - v) * SOFTEN)); return '--light-soft:rgb(' + soft.join(',') + ');--light-ink:' + richInk(rgb, soft) + ';--bare-d:' + richInk(rgb, [58, 58, 58], true) + ';--bare-l:' + richInk(rgb, [230, 230, 230]); }; // (bare: its colour with no chip under it, as a summary's)
+  // (the icon goes lighter on a fill white would read better on: a fill mixed toward black)
+  const colourVars = (own) => { const rgb = TINT.colour ? hexRgb(TINT.colour) : own, soft = tintFill(rgb); return '--light-soft:rgb(' + soft.join(',') + ');--light-ink:' + (TINT.ink || richInk(rgb, soft, ratio(soft, [255, 255, 255]) > ratio(soft, [0, 0, 0]))) + ';--bare-d:' + richInk(rgb, [58, 58, 58], true) + ';--bare-l:' + richInk(rgb, [230, 230, 230]); }; // (bare: its colour with no chip under it, as a summary's)
   const lightVars = (id) => colourVars(lightRgb(id));
   // the marker and colours on a device's tile while it's on (data-light: lights first, now every kind)
   const lightAttrs = (id) => { const c = kindRgb(id); return c ? ' data-light style="' + colourVars(c) + '"' : ''; };
@@ -5981,6 +5984,8 @@ export function mountTestFocus(root, { config, getHass }) {
     // the Areas lab page (#/areas) or Dashboards: the same board, the lab's own cards and layout
     // HomeCore settings drawn again (its lights' list, after a search or another grouping)
     resync() { syncSettings(); },
+    // the On icons panel changed how a lit icon looks: draw the tiles with one again
+    retint() { refresh(); },
     get lab() { return AREAS_LAB; },
     setLab(on) {
       if (AREAS_LAB === on) return;
