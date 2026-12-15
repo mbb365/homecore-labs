@@ -358,13 +358,16 @@ export function mountLook(root, { toast }) {
     const iconKind = (bg, fill, glow, shadow, label, ink, tint) => pair(named('Colour', mode(bg, label + ' colour') + swatch(bg, label + ' colour')), named('Icon', mode(ink, label + ' icon colour', 'Automatic') + swatch(ink, label + ' icon colour')), named('Fill', range(fill, label + ' fill')), tint ? named('Top tint', range(tint, label + ' top tint')) : '', named('Glow', range(glow, label + ' glow')), named('Shadow', range(shadow, label + ' shadow')));
     const pair = (...parts) => '<span class="hcRowControls">' + parts.join('') + '</span>';
     look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview"></div><div class="hcLookControls">' +
-    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards and background</div>' +
-      row('Cards', 'Their colour, and how much of the background shows through. Text turns light or dark to suit.', pair(swatch('card', 'Card colour'), range('opacity', 'Card opacity'), textPick('cardText', 'Text on cards'))) +
+    // the background and the cards apart (Matt, 15 Dec: "we need to operate the background differently from the cards")
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Background</div>' +
       row('Override the theme', 'Off, the background follows the theme: the day’s sky when it’s light, the night’s when it’s dark. Picking a background below turns it on.', '<button class="switch" type="button" role="switch" data-look-switch="bgOver" aria-label="Override the theme"></button>') +
       row('Background', 'Dynamic follows the time of day where you are. Or a gradient, a colour, or a photo or picture of your own, kept in this browser.', pair('<div class="themeChoice" role="group" aria-label="Background">' + [['dynamic', 'Dynamic'], ['gradient', 'Gradient'], ['theme', 'Theme'], ['colour', 'Colour'], ['image', 'Image']].map(([v, t]) => '<button class="wxLayoutBtn" type="button" data-look-bg="' + v + '">' + t + '</button>').join('') + '</div>',
         '<span class="hcLookGrads" data-look-show="gradient">' + Object.entries(GRADS).map(([k, x]) => '<button class="hcLookGrad" type="button" data-look-grad="' + k + '" aria-label="' + x.name + '" title="' + x.name + '" style="background:' + gradBg(k).replace(/"/g, '&quot;') + '"></button>').join('') + '</span>',
         '<span data-look-show="colour">' + swatch('bgColour', 'Background colour') + '</span>',
         '<span class="hcLookImg" data-look-show="image"><button class="hcBtn" type="button" data-look-pick>Choose image</button><input type="file" accept="image/*" hidden data-look-file></span>', textPick('pageText', 'Text on the background'))) +
+    '</div></div>' +
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards</div>' +
+      row('Cards', 'Their colour, and how much of the background shows through. Text turns light or dark to suit.', pair(swatch('card', 'Card colour'), range('opacity', 'Card opacity'), textPick('cardText', 'Text on cards'))) +
       row('Strokes', 'System is the fine line the design gives some cards. All cards puts a line round every one.', pair(choice('strokes', 'Strokes', [['system', 'System'], ['all', 'All cards']]), swatch('stroke', 'Stroke colour'))) +
       row('Stroke width', '', choice('strokeWidth', 'Stroke width', [['1', '1 px'], ['2', '2 px'], ['3', '3 px']]), ' data-look-row="width"') +
       row('Stroke opacity', 'At 100% the line is fully seen.', range('strokeOpacity', 'Stroke opacity')) +
