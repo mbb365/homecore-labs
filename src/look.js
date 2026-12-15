@@ -12,7 +12,9 @@ const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient
   strokes: 'system', strokeWidth: 1, mono: false, icons: 'standard', iconMono: false, corners: 'round', dashOnly: false,
   // (15 Dec) pop-ups: their colour (null: the theme's) and opacity; the primary and secondary colours (null: the theme's);
   // the icons Full, Monochrome or One colour (iconOne), and a line round each (0, 1 or 2)
-  popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null };
+  popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null,
+  // (15 Dec) the summaries' and info icons' chip: its white fill, glow and shadow (0–100); the text colour (null: automatic)
+  infoFill: 55, infoGlow: 70, infoShadow: 10, textColour: null };
 // a setting saved before 11 Nov: transparency, turned round; and before 26 Nov the theme's background was the start, now
 // the dynamic one is (Matt, 26 Nov: "by default make the background… dynamic… to the person's time zone")
 const migrate = (v) => {
@@ -113,6 +115,19 @@ export function mountLook(root, { toast }) {
       const X = s.iconOne || HA_BLUE, deep = 'color-mix(in srgb,' + X + ' 72%,#000)';
       css += '#app#app.hcDemo :is([style*="--light-soft"],[style*="--sum-d"],[style*="--bare-d"]){--light-soft:color-mix(in srgb,' + X + ' 40%,#fff)!important;--light-ink:' + deep + '!important;--sum-d:' + X + '!important;--sum-l:' + deep + '!important;--bare-d:' + X + '!important;--bare-l:' + deep + '!important}';
     }
+    /* the icons that aren't on/off switches, the summaries' and those that open a more-info (Matt, 15 Dec: "play with the
+       glow and the shadow of the icons in the summaries and any control icon background… different from a bifunctional
+       tile control"): a white fill, a white glow and a shadow under it, each 0 to 100; dark mode the same, quieter */
+    {
+      const F = s.infoFill / 100, G = s.infoGlow / 100, S = s.infoShadow / 100, f2 = (x) => +x.toFixed(3);
+      const ICONS = ':is(#homeView .tfSum:not([data-summary="alerts"]) .tfIcon,.tfIcon[data-more],.tfIcon[data-sec-more],.tfRoomDev>span.tfIcon)';
+      const chip = (fill, glow, edge) => 'background-color:rgba(255,255,255,' + f2(fill) + ')!important;background-image:linear-gradient(180deg,rgba(255,255,255,' + f2(fill * 0.8) + '),rgba(255,255,255,0))!important;' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,' + f2(edge) + '),0 1px 2px rgba(0,0,0,' + f2(S * 0.5) + '),0 3px 10px rgba(0,0,0,' + f2(S * 0.6) + '),0 2px 12px rgba(255,255,255,' + f2(glow) + ')';
+      css += '#app#app.house.light ' + ICONS + '{' + chip(F, G, Math.min(1, 0.4 + F)) + '}' +
+        '#app#app.house:not(.light) ' + ICONS + '{' + chip(F * 0.18, G * 0.12, 0.08 + F * 0.25) + '}';
+    }
+    // the text (15 Dec: "give me text control color too"): one colour everywhere, its quieter words the same a little clear
+    if (s.textColour) css += '#app#app.hcDemo,#app#app.hcDemo :where(*){--text:' + s.textColour + '!important;--muted:color-mix(in srgb,' + s.textColour + ' 68%,transparent)!important}';
     if (s.iconStroke) {
       // its own colour (15 Dec: "add an icon stroke color"), or the cards' stroke colour, or the theme's line
       const own = s.iconStrokeColour, line = own ? hexRgb(own) : s.stroke ? hexRgb(s.stroke) : t.line.slice(0, 3), lineA = own ? 1 : s.strokeOpacity != null ? s.strokeOpacity / 100 : Math.max(t.line[3], 0.3);
@@ -216,7 +231,7 @@ export function mountLook(root, { toast }) {
       '<span class="tfBar pos hcLookBar" role="slider" tabindex="0" aria-label="' + label + '" aria-valuemin="0" aria-valuemax="100" data-look-bar="' + k + '"><i></i></span></span>';
     // a row's controls side by side under its name: a choice and the colour that goes with it
     // Theme or a colour of your own (k null is the theme's)
-    const mode = (k, label) => '<div class="themeChoice" role="group" aria-label="' + label + '"><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="theme">Theme</button><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="colour">Colour</button></div>';
+    const mode = (k, label, first = 'Theme') => '<div class="themeChoice" role="group" aria-label="' + label + '"><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="theme">' + first + '</button><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="colour">Colour</button></div>';
     const pair = (...parts) => '<span class="hcRowControls">' + parts.join('') + '</span>';
     look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview" inert></div><div class="hcLookControls">' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards and background</div>' +
@@ -239,6 +254,12 @@ export function mountLook(root, { toast }) {
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Colours</div>' +
       row('Primary colour', 'Theme is Home Assistant’s blue. It fills the main buttons, switches, sliders and what’s picked.', pair(mode('primary', 'Primary colour'), swatch('primary', 'Primary colour'))) +
       row('Secondary colour', 'Theme is the tile colour of the other buttons, like Filters and Cancel.', pair(mode('secondary', 'Secondary colour'), swatch('secondary', 'Secondary colour'))) +
+      row('Text colour', 'Automatic turns the words light or dark to suit what’s under them. Or one colour for all of them.', pair(mode('textColour', 'Text colour', 'Automatic'), swatch('textColour', 'Text colour'))) +
+    '</div></div>' +
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Summary and info icons</div>' +
+      row('Fill', 'The white behind the summaries’ icons and the icons that open more info (not the on and off ones).', range('infoFill', 'Info icon fill')) +
+      row('Glow', 'A soft white light round them.', range('infoGlow', 'Info icon glow')) +
+      row('Shadow', 'A shade under them.', range('infoShadow', 'Info icon shadow')) +
     '</div></div>' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Style</div>' +
       row('Colour', 'Monochrome turns everything grey, photos and art too.', choice('mono', 'Colour', [['false', 'Full'], ['true', 'Monochrome']])) +
@@ -264,7 +285,8 @@ export function mountLook(root, { toast }) {
     if (!list?.querySelector('.hcLookList')) return;
     const t = theme();
     const val = { card: s.card || rgbHex(t.card), opacity: s.opacity, bgColour: s.bgColour || rgbHex(t.ground), stroke: s.stroke || rgbHex(t.line), strokeOpacity: s.strokeOpacity ?? Math.round(t.line[3] * 100),
-      popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE, iconStrokeColour: s.iconStrokeColour || s.stroke || rgbHex(t.line) };
+      popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE, iconStrokeColour: s.iconStrokeColour || s.stroke || rgbHex(t.line),
+      infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
     list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
     list.querySelectorAll('[data-look]').forEach((el) => { if (root.activeElement !== el) el.value = val[el.dataset.look]; });
