@@ -16,13 +16,15 @@ const local = {
 
 const CSS = `
 :host{all:initial;position:fixed;z-index:2147483000;right:22px;bottom:22px;font-family:Geist,system-ui,sans-serif;color:#d9d9d9;--line:rgba(255,255,255,.14)}
-:host([hidden]),.panel[hidden],.chip[hidden]{display:none}
+:host([hidden]),.panel[hidden],.chips[hidden]{display:none}
+.chips{display:flex;gap:var(--ha-space-2)}
+.acts{display:flex;align-items:center;gap:var(--ha-space-1)}
 .panel{box-sizing:border-box;width:calc(${PHONE.w}px * var(--s) + 44px);display:flex;flex-direction:column;align-items:center;gap:var(--ha-space-3);padding:var(--ha-space-3);border-radius:28px;background:#222;box-shadow:inset 0 0 0 .4px var(--line),0 18px 50px rgba(0,0,0,.45)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:var(--ha-space-3);width:100%}
 .name{font:500 18px/1.2 Geist,system-ui,sans-serif;letter-spacing:-.01em;padding-left:var(--ha-space-1)}
 button{font:600 14px/20px Geist,system-ui,sans-serif;color:#d9d9d9;cursor:pointer}
-.hide{height:34px;padding:0 var(--ha-space-3);border:0;border-radius:12px;background:transparent;text-decoration:underline;text-underline-offset:3px}
-.hide:hover{color:#fff}
+.hide,.style{height:34px;padding:0 var(--ha-space-3);border:0;border-radius:12px;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.hide:hover,.style:hover,.style[aria-expanded="true"]{color:#fff}
 .device{position:relative;flex:none;border-radius:calc(48px * var(--s) + 8px);background:#0b0b0b;padding:var(--ha-space-2);box-shadow:inset 0 0 0 1px #3a3a3a,0 0 0 1px #000}
 .screen{position:relative;overflow:hidden;width:calc(${PHONE.w}px * var(--s));height:calc(${PHONE.h}px * var(--s));border-radius:calc(48px * var(--s));background:#090909}
 iframe{position:absolute;top:calc(${BAR}px * var(--s));left:0;width:${PHONE.w}px;height:${PHONE.h - BAR}px;border:0;transform:scale(var(--s));transform-origin:0 0;background:#090909}
@@ -35,6 +37,8 @@ iframe{position:absolute;top:calc(${BAR}px * var(--s));left:0;width:${PHONE.w}px
 .chip{display:flex;align-items:center;gap:var(--ha-space-2);height:44px;padding:0 var(--ha-space-4) 0 var(--ha-space-3);border:0;border-radius:16px;background:#222;box-shadow:inset 0 0 0 .4px var(--line),0 10px 30px rgba(0,0,0,.4)}
 .chip svg{width:22px;height:22px;fill:currentColor}
 `;
+// (15 Dec) Style, beside Hide and Show phone: opens the Style panel on the Labs page (look.js listens for hc-style-panel)
+const BRUSH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.71,4.63L19.37,3.29C19,2.9 18.35,2.9 17.96,3.29L9,12.25L11.75,15L20.71,6.04C21.1,5.65 21.1,5 20.71,4.63M7,14A3,3 0 0,0 4,17C4,18.31 2.84,19 2,19C2.92,20.22 4.5,21 6,21A4,4 0 0,0 10,17A3,3 0 0,0 7,14Z"/></svg>';
 const PHONE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z"/></svg>';
 
 function qrSvg(text) {
@@ -53,14 +57,17 @@ export function mountPhoneFrame() {
   const frameSrc = site + '?embed=1';
   root.innerHTML = '<style>' + CSS + '</style>' +
     '<div class="panel" part="panel" role="complementary" aria-label="On your phone">' +
-      '<div class="top"><span class="name">On your phone</span><button class="hide" type="button">Hide</button></div>' +
+      '<div class="top"><span class="name">On your phone</span><span class="acts"><button class="style" type="button" aria-expanded="false">Style</button><button class="hide" type="button">Hide</button></span></div>' +
       '<div class="device"><div class="screen"><span class="island"></span><iframe title="HomeCore on a phone" loading="lazy"></iframe></div></div>' +
       '<div class="qr"><span class="code" role="img" aria-label="QR code for this site">' + qrSvg(site) + '</span>' +
         '<span class="say"><strong>Scan to open it</strong>Full screen on your phone.</span></div>' +
     '</div>' +
-    '<button class="chip" type="button" hidden>' + PHONE_ICON + 'Show phone</button>';
+    '<div class="chips" hidden><button class="chip style" type="button" aria-expanded="false">' + BRUSH_ICON + 'Style</button><button class="chip show" type="button">' + PHONE_ICON + 'Show phone</button></div>';
   document.body.appendChild(host);
-  const panel = root.querySelector('.panel'), chip = root.querySelector('.chip'), frame = root.querySelector('iframe');
+  const panel = root.querySelector('.panel'), chip = root.querySelector('.chips'), frame = root.querySelector('iframe');
+  root.querySelectorAll('.style').forEach((b) => b.addEventListener('click', () => dispatchEvent(new Event('hc-style-panel'))));
+  // the Style panel open or shut: both Style buttons say so
+  addEventListener('hc-style-state', (ev) => root.querySelectorAll('.style').forEach((b) => b.setAttribute('aria-expanded', String(Boolean(ev.detail)))));
 
   // as big as the window allows: never past 62%, small enough to leave the panel's QR and title room
   const fit = () => {
@@ -77,9 +84,10 @@ export function mountPhoneFrame() {
     chip.hidden = open;
     if (open && room && !frame.src) frame.src = frameSrc; // the phone's copy starts only once it shows
     fit();
+    dispatchEvent(new Event('hc-phone-moved')); // the Style panel sits beside it
   };
   root.querySelector('.hide').addEventListener('click', () => { open = false; local.set('hidden'); show(); });
-  chip.addEventListener('click', () => { open = true; local.set('open'); show(); });
+  root.querySelector('.chip.show').addEventListener('click', () => { open = true; local.set('open'); show(); });
   addEventListener('resize', show);
   wide.addEventListener('change', show);
   // out of the way while the dashboard is being edited (its tray sits on the right)

@@ -16,13 +16,15 @@ const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient
   // (15 Dec) the summaries' and info icons' chip: its white fill, glow and shadow (0–100); the text colour (null: automatic)
   infoFill: 55, infoGlow: 70, infoShadow: 10, textColour: null,
   // (15 Dec) tiles in a card and tiles on their own: a background (null: as now) and a line round them (0, 1 or 2; its colour null: the theme's line)
-  tileInBg: null, tileInStroke: 0, tileInStrokeColour: null, tileOutBg: null, tileOutStroke: 0, tileOutStrokeColour: null };
+  tileInBg: null, tileInStroke: 0, tileInStrokeColour: null, tileOutBg: null, tileOutStroke: 0, tileOutStrokeColour: null,
+  // (15 Dec) the words on each thing whose colour can be picked (null: automatic, light or dark to suit what's under them)
+  cardText: null, pageText: null, popText: null, primaryText: null, secondaryText: null, tileInText: null, tileOutText: null };
 // which values each Style row puts back to the start with its own Reset
 const RESETS = {
-  Cards: ['card', 'opacity'], 'Override the theme': ['bgOver'], Background: ['bg', 'gradient', 'bgColour'], Strokes: ['strokes', 'stroke'],
-  'Stroke width': ['strokeWidth'], 'Stroke opacity': ['strokeOpacity'], 'Pop-up colour': ['popColour'], 'Pop-up opacity': ['popOpacity'],
-  'Background in a card': ['tileInBg'], 'Stroke in a card': ['tileInStroke', 'tileInStrokeColour'], 'Background on its own': ['tileOutBg'], 'Stroke on its own': ['tileOutStroke', 'tileOutStrokeColour'],
-  'Primary colour': ['primary'], 'Secondary colour': ['secondary'], 'Text colour': ['textColour'], Fill: ['infoFill'], Glow: ['infoGlow'], Shadow: ['infoShadow'],
+  Cards: ['card', 'opacity', 'cardText'], 'Override the theme': ['bgOver'], Background: ['bg', 'gradient', 'bgColour', 'pageText'], Strokes: ['strokes', 'stroke'],
+  'Stroke width': ['strokeWidth'], 'Stroke opacity': ['strokeOpacity'], 'Pop-up colour': ['popColour', 'popText'], 'Pop-up opacity': ['popOpacity'],
+  'Background in a card': ['tileInBg', 'tileInText'], 'Stroke in a card': ['tileInStroke', 'tileInStrokeColour'], 'Background on its own': ['tileOutBg', 'tileOutText'], 'Stroke on its own': ['tileOutStroke', 'tileOutStrokeColour'],
+  'Primary colour': ['primary', 'primaryText'], 'Secondary colour': ['secondary', 'secondaryText'], 'Text colour': ['textColour'], Fill: ['infoFill'], Glow: ['infoGlow'], Shadow: ['infoShadow'],
   Colour: ['mono'], Icons: ['icons'], 'Icon colour': ['iconMode', 'iconOne', 'iconMono'], 'Icon stroke': ['iconStroke'], 'Icon stroke colour': ['iconStrokeColour'],
   Corners: ['corners'], 'Dashboards only': ['dashOnly'],
 };
@@ -65,7 +67,7 @@ const SURFACES = [
 // screen; their text follows the page. (#hcPageInk.hcA.hcB matches nothing: it only lifts the rule
 // to the same weight as the cards' one, which has an id and two classes in it, so this one, coming after, wins)
 // the settings page keeps the theme's cards, so its controls always read (Matt, 11 Nov); the Style tab's preview doesn't
-const SCOPE = ':where(:not(#settingsView *),.hcLookPreview *)';
+const SCOPE = ':where(:not(#settingsView *):not(.hcStylePanel *),.hcLookPreview *)'; // (and not the Style panel's controls, 15 Dec)
 // the pop-ups: more-info, the summaries' and menus' pop-ups, dialogs and sheets (15 Dec: their own colour and opacity)
 const POPS = ['.tfMore', '.tfMoreSideInner', '.hcSumsPop', '.hcMoreMenu', '.hcHomeMenu', '.tfBoardMenu', '.modal', '.modalStatic', '.sheet', '.confirmCard', '.hcSecDialog', '.hcDrawerPanel'].join(',');
 const HA_BLUE = '#03a9f4';
@@ -111,7 +113,7 @@ export function mountLook(root, { toast }) {
     if (s.popColour || s.popOpacity < 100) {
       const pop = s.popColour ? hexRgb(s.popColour) : t.card.slice(0, 3), a = s.popOpacity / 100, [text, muted] = inkFor(lum(mix(ground, pop, a))), tile = mix(pop, hexRgb(text), 0.07);
       // the pop-up's own fill (not --card, which the tiles inside it are painted in), its words and buttons to suit
-      css += '#app#app.hcDemo :is(' + POPS + '){background-color:' + rgba(pop, a) + '!important;--text:' + text + '!important;--muted:' + muted + '!important;--tile:' + rgba(tile, Math.max(a, 0.6)) + '!important;color:var(--text)!important' +
+      css += '#app#app#app#app.hcDemo :is(' + POPS + '){background-color:' + rgba(pop, a) + '!important;--text:' + text + '!important;--muted:' + muted + '!important;--tile:' + rgba(tile, Math.max(a, 0.6)) + '!important;color:var(--text)!important' +
         (a < 1 ? ';-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)' : '') + '}';
     }
     if (s.primary) {
@@ -138,7 +140,7 @@ export function mountLook(root, { toast }) {
         '#app#app.house:not(.light) ' + ICONS + '{' + chip(F * 0.18, G * 0.12, 0.08 + F * 0.25) + '}';
     }
     // the text (15 Dec: "give me text control color too"): one colour everywhere, its quieter words the same a little clear
-    if (s.textColour) css += '#app#app.hcDemo,#app#app.hcDemo :where(*){--text:' + s.textColour + '!important;--muted:color-mix(in srgb,' + s.textColour + ' 68%,transparent)!important}';
+    if (s.textColour) css += '#app#app.hcDemo,#app#app.hcDemo :where(:not(.hcStylePanel,.hcStylePanel *)){--text:' + s.textColour + '!important;--muted:color-mix(in srgb,' + s.textColour + ' 68%,transparent)!important}';
     /* tiles (Matt, 15 Dec: "a tile stroke when it's inside the card and… outside the card, a tile background when in a card
        and… when not in a card"): in a card, the rows of Favourites, the summaries and a card's list, an area card's device
        tiles and the tiles in a pop-up; on their own, the area page's tiles and Home's area tiles. A background brings its own
@@ -149,11 +151,23 @@ export function mountLook(root, { toast }) {
       const line = (c) => (c ? c : rgba(t.line.slice(0, 3), Math.max(t.line[3], 0.3)));
       const tile = (sel, bg, w, c) => {
         let out = '';
-        if (bg) { const [text, muted] = inkFor(lum(hexRgb(bg))); out += '#app#app.hcDemo ' + sel + '{background-color:' + bg + '!important;--text:' + text + ';--muted:' + muted + ';color:var(--text)}'; }
+        if (bg) { const [text, muted] = inkFor(lum(hexRgb(bg))); out += '#app#app#app#app.hcDemo ' + sel + '{background-color:' + bg + '!important;--text:' + text + ';--muted:' + muted + ';color:var(--text)}'; }
         if (w) out += '#app#app.hcDemo ' + sel + '{outline:' + w + 'px solid ' + line(c) + '!important;outline-offset:-' + w + 'px}';
         return out;
       };
       css += tile(IN, s.tileInBg, s.tileInStroke, s.tileInStrokeColour) + tile(OUT, s.tileOutBg, s.tileOutStroke, s.tileOutStrokeColour);
+    }
+    /* the words on each (Matt, 15 Dec: "everywhere where I can change the background color on something, I should be able to
+       change the text color that lives on top of it"): the page's, the cards', the pop-ups', the buttons' and the tiles' */
+    {
+      // (n #app's: the pop-ups' and tiles' outweigh the cards', which have an id inside them; --title too, a title's own colour)
+      const words = (sel, c, n = 2) => (c ? '#app'.repeat(n) + '.hcDemo ' + sel + '{--text:' + c + '!important;--title:' + c + '!important;--muted:color-mix(in srgb,' + c + ' 68%,transparent)!important;color:var(--text)!important}' : '');
+      if (s.pageText) css += words('', s.pageText).replace('#app#app.hcDemo {', '#app#app.hcDemo{') + '#app#app.hcDemo :is(' + SURFACES + '){--text:var(--color-text-primary);--muted:var(--color-text-muted)}'; // (the cards keep their own words)
+      css += words(':is(' + SURFACES + ')', s.cardText) + words(':is(' + POPS + ')', s.popText, 4);
+      const SURF = ':is(.card:not([data-house-pane]>.card),.tfRoomTile,.tfMore,.hcSumsPop,.hcPvPop)';
+      css += words(SURF + ' :is(.activityRow,.tfRoomDev,.tfAction)', s.tileInText, 4) + words('.tfAction:not(' + SURF + ' *)', s.tileOutText, 4);
+      if (s.primaryText) css += '#app#app.hcDemo{--on-bright:' + s.primaryText + '}#app#app :is(.primary,.tfTrayAdd.hcAddBtn,.tfMoreDots.hcMorePageIcons button[aria-selected="true"],.hcMorePower.on:not(.tfMore *),.themeChoice>[aria-pressed="true"]){color:' + s.primaryText + '!important}';
+      if (s.secondaryText) css += '#app#app.hcDemo :is(.hcBtn,.hcLeCancel){color:' + s.secondaryText + '!important}';
     }
     if (s.iconStroke) {
       // its own colour (15 Dec: "add an icon stroke color"), or the cards' stroke colour, or the theme's line
@@ -202,8 +216,8 @@ export function mountLook(root, { toast }) {
       // frosted while there's any card at all; at 0% it's clear
       (a < 1 && a > 0 ? both(':is(' + SURFACES + ')') + '{-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}' : '') +
       // the settings page: the theme's card, line and text; the preview: the look again
-      '#app.hcDemo.hcLook #settingsView{--card:var(--color-bg-card);--group-bg:var(--color-bg-card);--line:var(--color-line);--lineb:var(--color-line)}' +
-      '#app.hcDemo.hcLook #settingsView :is(.toggleList,.integrationList,.helpSteps){--text:var(--color-text-primary);--muted:var(--color-text-muted);--tile:var(--color-bg-tile);color:var(--text)}' +
+      '#app.hcDemo.hcLook :is(#settingsView,.hcStylePanel){--card:var(--color-bg-card);--group-bg:var(--color-bg-card);--line:var(--color-line);--lineb:var(--color-line)}' +
+      '#app.hcDemo.hcLook :is(#settingsView,.hcStylePanel) :is(.toggleList,.integrationList,.helpSteps){--text:var(--color-text-primary);--muted:var(--color-text-muted);--tile:var(--color-bg-tile);color:var(--text)}' +
       '#app.hcDemo.hcLook #settingsView .hcLookPreview{--card:' + rgba(card, a) + ';--group-bg:' + rgba(card, a) + ';--line:' + rgba(line, lineA) + ';--lineb:' + rgba(line, lineA) +
         (bg !== 'theme' ? ';--bg:' + rgbHex(ground) + ';--page:' + rgbHex(ground) : '') + '}' +
       (bg === 'image' && img ? '#app.hcDemo.hcLook .hcLookPreview{background-image:url("' + img + '");background-size:cover;background-position:center;background-attachment:fixed}' : '') +
@@ -261,34 +275,36 @@ export function mountLook(root, { toast }) {
     // a row's controls side by side under its name: a choice and the colour that goes with it
     // Theme or a colour of your own (k null is the theme's)
     const mode = (k, label, first = 'Theme') => '<div class="themeChoice" role="group" aria-label="' + label + '"><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="theme">' + first + '</button><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="colour">Colour</button></div>';
+    // the words on it: automatic, or one colour (beside each background that can be picked)
+    const textPick = (k, label) => '<span class="hcTextPick"><span class="hcTextPickLabel">Text</span>' + mode(k, label, 'Automatic') + swatch(k, label) + '</span>';
     const pair = (...parts) => '<span class="hcRowControls">' + parts.join('') + '</span>';
     look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview"></div><div class="hcLookControls">' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards and background</div>' +
-      row('Cards', 'Their colour, and how much of the background shows through. Text turns light or dark to suit.', pair(swatch('card', 'Card colour'), range('opacity', 'Card opacity'))) +
+      row('Cards', 'Their colour, and how much of the background shows through. Text turns light or dark to suit.', pair(swatch('card', 'Card colour'), range('opacity', 'Card opacity'), textPick('cardText', 'Text on cards'))) +
       row('Override the theme', 'Off, the background follows the theme: the day’s sky when it’s light, the night’s when it’s dark. Picking a background below turns it on.', '<button class="switch" type="button" role="switch" data-look-switch="bgOver" aria-label="Override the theme"></button>') +
       row('Background', 'Dynamic follows the time of day where you are. Or a gradient, a colour, or a photo or picture of your own, kept in this browser.', pair('<div class="themeChoice" role="group" aria-label="Background">' + [['dynamic', 'Dynamic'], ['gradient', 'Gradient'], ['theme', 'Theme'], ['colour', 'Colour'], ['image', 'Image']].map(([v, t]) => '<button class="wxLayoutBtn" type="button" data-look-bg="' + v + '">' + t + '</button>').join('') + '</div>',
         '<span class="hcLookGrads" data-look-show="gradient">' + Object.entries(GRADS).map(([k, x]) => '<button class="hcLookGrad" type="button" data-look-grad="' + k + '" aria-label="' + x.name + '" title="' + x.name + '" style="background:' + gradBg(k).replace(/"/g, '&quot;') + '"></button>').join('') + '</span>',
         '<span data-look-show="colour">' + swatch('bgColour', 'Background colour') + '</span>',
-        '<span class="hcLookImg" data-look-show="image"><button class="hcBtn" type="button" data-look-pick>Choose image</button><input type="file" accept="image/*" hidden data-look-file></span>')) +
+        '<span class="hcLookImg" data-look-show="image"><button class="hcBtn" type="button" data-look-pick>Choose image</button><input type="file" accept="image/*" hidden data-look-file></span>', textPick('pageText', 'Text on the background'))) +
       row('Strokes', 'System is the fine line the design gives some cards. All cards puts a line round every one.', pair(choice('strokes', 'Strokes', [['system', 'System'], ['all', 'All cards']]), swatch('stroke', 'Stroke colour'))) +
       row('Stroke width', '', choice('strokeWidth', 'Stroke width', [['1', '1 px'], ['2', '2 px'], ['3', '3 px']]), ' data-look-row="width"') +
       row('Stroke opacity', 'At 100% the line is fully seen.', range('strokeOpacity', 'Stroke opacity')) +
     '</div></div>' +
     // (Matt, 15 Dec: "a section about the pop-up transparency and color… either just follow the theme, or… pick the color")
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Pop-ups</div>' +
-      row('Pop-up colour', 'Theme follows the light or dark theme. Or a colour of your own; text turns light or dark to suit.', pair(mode('popColour', 'Pop-up colour'), swatch('popColour', 'Pop-up colour'))) +
+      row('Pop-up colour', 'Theme follows the light or dark theme. Or a colour of your own; text turns light or dark to suit, or pick its colour.', pair(mode('popColour', 'Pop-up colour'), swatch('popColour', 'Pop-up colour'), textPick('popText', 'Text in pop-ups'))) +
       row('Pop-up opacity', 'At 100% a pop-up is solid. Less lets the page show through, frosted.', range('popOpacity', 'Pop-up opacity')) +
     '</div></div>' +
     // (15 Dec: "change the color of your primary and secondary buttons… The current primary color is… that light OHF blue")
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Colours</div>' +
-      row('Primary colour', 'Theme is Home Assistant’s blue. It fills the main buttons, switches, sliders and what’s picked.', pair(mode('primary', 'Primary colour'), swatch('primary', 'Primary colour'))) +
-      row('Secondary colour', 'Theme is the tile colour of the other buttons, like Filters and Cancel.', pair(mode('secondary', 'Secondary colour'), swatch('secondary', 'Secondary colour'))) +
+      row('Primary colour', 'Theme is Home Assistant’s blue. It fills the main buttons, switches, sliders and what’s picked.', pair(mode('primary', 'Primary colour'), swatch('primary', 'Primary colour'), textPick('primaryText', 'Text on the primary colour'))) +
+      row('Secondary colour', 'Theme is the tile colour of the other buttons, like Filters and Cancel.', pair(mode('secondary', 'Secondary colour'), swatch('secondary', 'Secondary colour'), textPick('secondaryText', 'Text on the secondary colour'))) +
       row('Text colour', 'Automatic turns the words light or dark to suit what’s under them. Or one colour for all of them.', pair(mode('textColour', 'Text colour', 'Automatic'), swatch('textColour', 'Text colour'))) +
     '</div></div>' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Tiles</div>' +
-      row('Background in a card', 'Tiles inside a card: Favourites, the summaries, an area card’s devices, a pop-up’s tiles. Theme leaves them clear.', pair(mode('tileInBg', 'Tile background in a card'), swatch('tileInBg', 'Tile background in a card'))) +
+      row('Background in a card', 'Tiles inside a card: Favourites, the summaries, an area card’s devices, a pop-up’s tiles. Theme leaves them clear.', pair(mode('tileInBg', 'Tile background in a card'), swatch('tileInBg', 'Tile background in a card'), textPick('tileInText', 'Text on tiles in a card'))) +
       row('Stroke in a card', 'A line round each tile inside a card.', pair(choice('tileInStroke', 'Tile stroke in a card', [['0', 'None'], ['1', '1 px'], ['2', '2 px']]), swatch('tileInStrokeColour', 'Tile stroke colour in a card'))) +
-      row('Background on its own', 'Tiles that stand on the page: an area page’s tiles and Home’s areas. Theme gives them the card colour.', pair(mode('tileOutBg', 'Tile background on its own'), swatch('tileOutBg', 'Tile background on its own'))) +
+      row('Background on its own', 'Tiles that stand on the page: an area page’s tiles and Home’s areas. Theme gives them the card colour.', pair(mode('tileOutBg', 'Tile background on its own'), swatch('tileOutBg', 'Tile background on its own'), textPick('tileOutText', 'Text on tiles on their own'))) +
       row('Stroke on its own', 'A line round each tile that stands on the page.', pair(choice('tileOutStroke', 'Tile stroke on its own', [['0', 'None'], ['1', '1 px'], ['2', '2 px']]), swatch('tileOutStrokeColour', 'Tile stroke colour on its own'))) +
     '</div></div>' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Summary and info icons</div>' +
@@ -314,7 +330,58 @@ export function mountLook(root, { toast }) {
         '<span class="hcRowControls"><button class="hcBtn" type="button" data-look-apply>Apply</button><button class="pill" type="button" data-look-import-cancel>Cancel</button></span></div>' +
     '</div></div></div>');
   }
-  const list = look;
+  const list = look?.querySelector('.hcLookControls');
+  /* the Style panel (Matt, 15 Dec: "this style settings… in a pop-up window on the side… on every page… next to the show
+     phone thing… to see it actually live happening as I'm changing it"): Style beside the floating phone's Hide (or Show
+     phone) opens it, on the right, left of the phone when it's out; the same controls move into it from the settings page
+     and back when it closes. It keeps the theme's own look, as the settings page does, so it always reads */
+  const panel = document.createElement('aside');
+  panel.className = 'hcStylePanel';
+  panel.hidden = true;
+  panel.setAttribute('aria-label', 'Style');
+  panel.innerHTML = '<div class="hcSpHead"><h2 class="hcSpTitle">Style</h2><button class="tfBack" type="button" data-sp-close aria-label="Close Style"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18"/><path d="M18 6L6 18"/></svg></button></div><div class="hcSpBody"></div>';
+  app.appendChild(panel);
+  const moved = document.createElement('div');
+  moved.className = 'hcLookMoved';
+  moved.innerHTML = '<p>Style is open in the panel on the side, so you can see it on the page as you change it.</p><button class="hcBtn" type="button" data-sp-close>Bring it back here</button>';
+  // the settings page's rules for these controls, pointed at the panel too (copied once, the first time it opens)
+  let panelCss = null;
+  const own = new Set([style, extra]);
+  const scopeRules = (rules) => [...rules].map((r) => {
+    if (r instanceof CSSStyleRule) return /#settingsView|#housePane/.test(r.selectorText) ? r.selectorText.replace(/#settingsView|#housePane/g, '.hcStylePanel') + '{' + r.style.cssText + '}' : '';
+    if (r instanceof CSSMediaRule) { const inner = scopeRules(r.cssRules); return inner ? '@media ' + r.conditionText + '{' + inner + '}' : ''; }
+    return '';
+  }).join('');
+  const PANEL_KEY = 'hc-style-panel';
+  const place = () => {
+    // left of the phone while it's out, else 22 in from the right
+    const ph = document.querySelector('homecore-phone'), r = ph && !ph.hidden ? ph.shadowRoot?.querySelector('.panel:not([hidden])')?.getBoundingClientRect() : null;
+    panel.style.right = (r && r.width ? Math.round(innerWidth - r.left + 16) : 22) + 'px';
+  };
+  const openPanel = (on) => {
+    if (!list) return;
+    if (on && !panelCss) {
+      panelCss = document.createElement('style');
+      panelCss.textContent = [...root.styleSheets].filter((sh) => !own.has(sh.ownerNode)).map((sh) => { try { return scopeRules(sh.cssRules); } catch (_e) { return ''; } }).join('\n');
+      root.appendChild(panelCss);
+    }
+    if (on) { list.before(moved); panel.querySelector('.hcSpBody').appendChild(list); place(); }
+    else if (moved.isConnected) { moved.replaceWith(list); }
+    panel.hidden = !on;
+    app.classList.toggle('hcStyleOpen', on);
+    dispatchEvent(new CustomEvent('hc-style-state', { detail: on }));
+    write(PANEL_KEY, on ? 'open' : null);
+    draw();
+  };
+  panel.addEventListener('click', (ev) => { if (ev.target.closest('[data-sp-close]')) openPanel(false); });
+  moved.addEventListener('click', (ev) => { if (ev.target.closest('[data-sp-close]')) openPanel(false); });
+  panel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') openPanel(false); });
+  addEventListener('hc-style-panel', () => { if (!framed) openPanel(panel.hidden); });
+  addEventListener('resize', () => { if (!panel.hidden) place(); });
+  addEventListener('hc-phone-moved', () => { if (!panel.hidden) place(); });
+  // open again after a reload, on the page itself (not the floating phone's copy, or the On icons lab's)
+  const framed = window.top !== window || new URLSearchParams(location.search).has('embed');
+  if (!framed && read(PANEL_KEY, null) === 'open') setTimeout(() => openPanel(true), 600);
   const CHOICES = ['strokes', 'strokeWidth', 'mono', 'icons', 'iconMode', 'iconStroke', 'tileInStroke', 'tileOutStroke', 'corners'];
   function draw() {
     if (!list?.querySelector('.hcLookList')) return;
@@ -322,9 +389,11 @@ export function mountLook(root, { toast }) {
     const val = { card: s.card || rgbHex(t.card), opacity: s.opacity, bgColour: s.bgColour || rgbHex(t.ground), stroke: s.stroke || rgbHex(t.line), strokeOpacity: s.strokeOpacity ?? Math.round(t.line[3] * 100),
       popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE, iconStrokeColour: s.iconStrokeColour || s.stroke || rgbHex(t.line),
       tileInBg: s.tileInBg || rgbHex(t.tile), tileOutBg: s.tileOutBg || rgbHex(t.card), tileInStrokeColour: s.tileInStrokeColour || rgbHex(t.line), tileOutStrokeColour: s.tileOutStrokeColour || rgbHex(t.line),
+      ...Object.fromEntries(['cardText', 'pageText', 'popText', 'tileInText', 'tileOutText'].map((k) => [k, s[k] || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary')))])),
+      primaryText: s.primaryText || '#ffffff', secondaryText: s.secondaryText || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))),
       infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
-    list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = (keys.includes('bg') && !s.bgOver) || keys.every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
+    list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = keys.filter((k) => s.bgOver || !['bg', 'gradient', 'bgColour'].includes(k)).every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
     list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
     list.querySelectorAll('[data-look]').forEach((el) => { if (root.activeElement !== el) el.value = val[el.dataset.look]; });
     list.querySelectorAll('[data-look-bar]').forEach((el) => { const v = val[el.dataset.lookBar]; el.querySelector('i').style.width = v + '%'; el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', v + '%'); });
