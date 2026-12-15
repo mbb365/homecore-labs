@@ -276,8 +276,8 @@
 #app.hcDemo #settingsView .toggleRow{min-height:56px;padding:var(--ha-space-1) var(--ha-space-3);gap:var(--ha-space-3);border-radius:24px}
 #app.hcDemo #settingsView .toggleRow:not([hidden])~.toggleRow::before{left:18px}
 /* the first and last rows' controls 18 from the card's top and bottom too */
-#app.hcDemo #settingsView .toggleList{padding:var(--ha-space-3)}
-#app.hcDemo #settingsView .toggleRow::before{left:var(--ha-space-3)!important;right:var(--ha-space-3)!important} /* the line between rows from where their words start */
+#app.hcDemo #settingsView .toggleList{padding:var(--ha-space-3);gap:var(--ha-space-3)} /* 12 between settings (Matt, 15 Dec: "everything's a bit bunched up"; Design 01's rows are 12 apart too) */
+#app.hcDemo #settingsView .toggleRow::before{top:calc(var(--ha-space-3) / -2)!important;left:var(--ha-space-3)!important;right:var(--ha-space-3)!important} /* the line between rows from where their words start */
 /* Devices: a device's chip 18 in from its card (10 + 8), so its 16 corner nests in the card's 34 */
 .hcDevTable :is(th,td):first-child{padding-left:var(--ha-space-3)}
 .hcDevTable :is(th,td):last-child{padding-right:var(--ha-space-3)}
