@@ -12,7 +12,7 @@ const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient
   strokes: 'system', strokeWidth: 1, mono: false, icons: 'standard', iconMono: false, corners: 'round', dashOnly: false,
   // (15 Dec) pop-ups: their colour (null: the theme's) and opacity; the primary and secondary colours (null: the theme's);
   // the icons Full, Monochrome or One colour (iconOne), and a line round each (0, 1 or 2)
-  popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0 };
+  popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null };
 // a setting saved before 11 Nov: transparency, turned round; and before 26 Nov the theme's background was the start, now
 // the dynamic one is (Matt, 26 Nov: "by default make the background… dynamic… to the person's time zone")
 const migrate = (v) => {
@@ -114,7 +114,8 @@ export function mountLook(root, { toast }) {
       css += '#app#app.hcDemo :is([style*="--light-soft"],[style*="--sum-d"],[style*="--bare-d"]){--light-soft:color-mix(in srgb,' + X + ' 40%,#fff)!important;--light-ink:' + deep + '!important;--sum-d:' + X + '!important;--sum-l:' + deep + '!important;--bare-d:' + X + '!important;--bare-l:' + deep + '!important}';
     }
     if (s.iconStroke) {
-      const line = s.stroke ? hexRgb(s.stroke) : t.line.slice(0, 3), lineA = s.strokeOpacity != null ? s.strokeOpacity / 100 : Math.max(t.line[3], 0.3);
+      // its own colour (15 Dec: "add an icon stroke color"), or the cards' stroke colour, or the theme's line
+      const own = s.iconStrokeColour, line = own ? hexRgb(own) : s.stroke ? hexRgb(s.stroke) : t.line.slice(0, 3), lineA = own ? 1 : s.strokeOpacity != null ? s.strokeOpacity / 100 : Math.max(t.line[3], 0.3);
       css += '#app#app.hcDemo :is(.tfIcon,.activityRowIcon,.tfAreaIcon,.tfRoomIcon,.wbChip){outline:' + s.iconStroke + 'px solid ' + rgba(line, lineA) + ';outline-offset:-' + s.iconStroke + 'px}';
     }
     extra.textContent = css;
@@ -243,7 +244,8 @@ export function mountLook(root, { toast }) {
       row('Colour', 'Monochrome turns everything grey, photos and art too.', choice('mono', 'Colour', [['false', 'Full'], ['true', 'Monochrome']])) +
       row('Icons', 'Pixel redraws every icon on a 16 square grid.', choice('icons', 'Icons', [['standard', 'Standard'], ['pixel', 'Pixel']])) +
       row('Icon colour', 'Full gives each device its own colour while it’s on. Monochrome turns the icons grey. One colour lights every icon in the colour you pick.', pair(choice('iconMode', 'Icon colour', [['full', 'Full'], ['mono', 'Monochrome'], ['one', 'One colour']]), swatch('iconOne', 'Icon colour'))) +
-      row('Icon stroke', 'A line round each icon, in the stroke colour.', choice('iconStroke', 'Icon stroke', [['0', 'None'], ['1', '1 px'], ['2', '2 px']])) +
+      row('Icon stroke', 'A line round each icon.', choice('iconStroke', 'Icon stroke', [['0', 'None'], ['1', '1 px'], ['2', '2 px']])) +
+      row('Icon stroke colour', 'Theme uses the cards’ stroke colour. Or a colour of your own.', pair(mode('iconStrokeColour', 'Icon stroke colour'), swatch('iconStrokeColour', 'Icon stroke colour')), ' data-look-row="iconstroke"') +
       row('Corners', '', choice('corners', 'Corners', [['round', 'Round'], ['square', 'Square']])) +
       row('Dashboards only', 'The style shows on the house page and the area pages. Everywhere else keeps the theme.', '<button class="switch" type="button" role="switch" data-look-switch="dashOnly" aria-label="Dashboards only"></button>') +
       row('Back to the theme', 'Cards, background, strokes, pop-ups, colours and style.', '<button class="pill" type="button" data-look-reset>Reset</button>') +
@@ -262,7 +264,8 @@ export function mountLook(root, { toast }) {
     if (!list?.querySelector('.hcLookList')) return;
     const t = theme();
     const val = { card: s.card || rgbHex(t.card), opacity: s.opacity, bgColour: s.bgColour || rgbHex(t.ground), stroke: s.stroke || rgbHex(t.line), strokeOpacity: s.strokeOpacity ?? Math.round(t.line[3] * 100),
-      popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE };
+      popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE, iconStrokeColour: s.iconStrokeColour || s.stroke || rgbHex(t.line) };
+    list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
     list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
     list.querySelectorAll('[data-look]').forEach((el) => { if (root.activeElement !== el) el.value = val[el.dataset.look]; });
     list.querySelectorAll('[data-look-bar]').forEach((el) => { const v = val[el.dataset.lookBar]; el.querySelector('i').style.width = v + '%'; el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', v + '%'); });
