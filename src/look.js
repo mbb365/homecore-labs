@@ -14,11 +14,14 @@ const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient
   // the icons Full, Monochrome or One colour (iconOne), and a line round each (0, 1 or 2)
   popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null,
   // (15 Dec) the summaries' and info icons' chip: its white fill, glow and shadow (0–100); the text colour (null: automatic)
-  infoFill: 55, infoGlow: 70, infoShadow: 10, textColour: null };
+  infoFill: 55, infoGlow: 70, infoShadow: 10, textColour: null,
+  // (15 Dec) tiles in a card and tiles on their own: a background (null: as now) and a line round them (0, 1 or 2; its colour null: the theme's line)
+  tileInBg: null, tileInStroke: 0, tileInStrokeColour: null, tileOutBg: null, tileOutStroke: 0, tileOutStrokeColour: null };
 // which values each Style row puts back to the start with its own Reset
 const RESETS = {
   Cards: ['card', 'opacity'], 'Override the theme': ['bgOver'], Background: ['bg', 'gradient', 'bgColour'], Strokes: ['strokes', 'stroke'],
   'Stroke width': ['strokeWidth'], 'Stroke opacity': ['strokeOpacity'], 'Pop-up colour': ['popColour'], 'Pop-up opacity': ['popOpacity'],
+  'Background in a card': ['tileInBg'], 'Stroke in a card': ['tileInStroke', 'tileInStrokeColour'], 'Background on its own': ['tileOutBg'], 'Stroke on its own': ['tileOutStroke', 'tileOutStrokeColour'],
   'Primary colour': ['primary'], 'Secondary colour': ['secondary'], 'Text colour': ['textColour'], Fill: ['infoFill'], Glow: ['infoGlow'], Shadow: ['infoShadow'],
   Colour: ['mono'], Icons: ['icons'], 'Icon colour': ['iconMode', 'iconOne', 'iconMono'], 'Icon stroke': ['iconStroke'], 'Icon stroke colour': ['iconStrokeColour'],
   Corners: ['corners'], 'Dashboards only': ['dashOnly'],
@@ -136,6 +139,22 @@ export function mountLook(root, { toast }) {
     }
     // the text (15 Dec: "give me text control color too"): one colour everywhere, its quieter words the same a little clear
     if (s.textColour) css += '#app#app.hcDemo,#app#app.hcDemo :where(*){--text:' + s.textColour + '!important;--muted:color-mix(in srgb,' + s.textColour + ' 68%,transparent)!important}';
+    /* tiles (Matt, 15 Dec: "a tile stroke when it's inside the card and… outside the card, a tile background when in a card
+       and… when not in a card"): in a card, the rows of Favourites, the summaries and a card's list, an area card's device
+       tiles and the tiles in a pop-up; on their own, the area page's tiles and Home's area tiles. A background brings its own
+       words, light or dark to suit */
+    {
+      const SURF = ':is(.card:not([data-house-pane]>.card),.tfRoomTile,.tfMore,.hcSumsPop,.hcPvPop)'; // (not the settings page's own wrapper round the preview)
+      const IN = SURF + ' :is(.activityRow,.tfRoomDev,.tfAction)', OUT = '.tfAction:not(' + SURF + ' *)';
+      const line = (c) => (c ? c : rgba(t.line.slice(0, 3), Math.max(t.line[3], 0.3)));
+      const tile = (sel, bg, w, c) => {
+        let out = '';
+        if (bg) { const [text, muted] = inkFor(lum(hexRgb(bg))); out += '#app#app.hcDemo ' + sel + '{background-color:' + bg + '!important;--text:' + text + ';--muted:' + muted + ';color:var(--text)}'; }
+        if (w) out += '#app#app.hcDemo ' + sel + '{outline:' + w + 'px solid ' + line(c) + '!important;outline-offset:-' + w + 'px}';
+        return out;
+      };
+      css += tile(IN, s.tileInBg, s.tileInStroke, s.tileInStrokeColour) + tile(OUT, s.tileOutBg, s.tileOutStroke, s.tileOutStrokeColour);
+    }
     if (s.iconStroke) {
       // its own colour (15 Dec: "add an icon stroke color"), or the cards' stroke colour, or the theme's line
       const own = s.iconStrokeColour, line = own ? hexRgb(own) : s.stroke ? hexRgb(s.stroke) : t.line.slice(0, 3), lineA = own ? 1 : s.strokeOpacity != null ? s.strokeOpacity / 100 : Math.max(t.line[3], 0.3);
@@ -266,6 +285,12 @@ export function mountLook(root, { toast }) {
       row('Secondary colour', 'Theme is the tile colour of the other buttons, like Filters and Cancel.', pair(mode('secondary', 'Secondary colour'), swatch('secondary', 'Secondary colour'))) +
       row('Text colour', 'Automatic turns the words light or dark to suit what’s under them. Or one colour for all of them.', pair(mode('textColour', 'Text colour', 'Automatic'), swatch('textColour', 'Text colour'))) +
     '</div></div>' +
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Tiles</div>' +
+      row('Background in a card', 'Tiles inside a card: Favourites, the summaries, an area card’s devices, a pop-up’s tiles. Theme leaves them clear.', pair(mode('tileInBg', 'Tile background in a card'), swatch('tileInBg', 'Tile background in a card'))) +
+      row('Stroke in a card', 'A line round each tile inside a card.', pair(choice('tileInStroke', 'Tile stroke in a card', [['0', 'None'], ['1', '1 px'], ['2', '2 px']]), swatch('tileInStrokeColour', 'Tile stroke colour in a card'))) +
+      row('Background on its own', 'Tiles that stand on the page: an area page’s tiles and Home’s areas. Theme gives them the card colour.', pair(mode('tileOutBg', 'Tile background on its own'), swatch('tileOutBg', 'Tile background on its own'))) +
+      row('Stroke on its own', 'A line round each tile that stands on the page.', pair(choice('tileOutStroke', 'Tile stroke on its own', [['0', 'None'], ['1', '1 px'], ['2', '2 px']]), swatch('tileOutStrokeColour', 'Tile stroke colour on its own'))) +
+    '</div></div>' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Summary and info icons</div>' +
       row('Fill', 'The white behind the summaries’ icons and the icons that open more info (not the on and off ones).', range('infoFill', 'Info icon fill')) +
       row('Glow', 'A soft white light round them.', range('infoGlow', 'Info icon glow')) +
@@ -290,12 +315,13 @@ export function mountLook(root, { toast }) {
     '</div></div></div>');
   }
   const list = look;
-  const CHOICES = ['strokes', 'strokeWidth', 'mono', 'icons', 'iconMode', 'iconStroke', 'corners'];
+  const CHOICES = ['strokes', 'strokeWidth', 'mono', 'icons', 'iconMode', 'iconStroke', 'tileInStroke', 'tileOutStroke', 'corners'];
   function draw() {
     if (!list?.querySelector('.hcLookList')) return;
     const t = theme();
     const val = { card: s.card || rgbHex(t.card), opacity: s.opacity, bgColour: s.bgColour || rgbHex(t.ground), stroke: s.stroke || rgbHex(t.line), strokeOpacity: s.strokeOpacity ?? Math.round(t.line[3] * 100),
       popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE, iconStrokeColour: s.iconStrokeColour || s.stroke || rgbHex(t.line),
+      tileInBg: s.tileInBg || rgbHex(t.tile), tileOutBg: s.tileOutBg || rgbHex(t.card), tileInStrokeColour: s.tileInStrokeColour || rgbHex(t.line), tileOutStrokeColour: s.tileOutStrokeColour || rgbHex(t.line),
       infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
     list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = (keys.includes('bg') && !s.bgOver) || keys.every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
@@ -318,6 +344,8 @@ export function mountLook(root, { toast }) {
       s[k] = ev.target.value;
       if (k === 'bgColour') Object.assign(s, { bg: 'colour', bgOver: true });
       if (k === 'iconOne') s.iconMode = 'one';
+      if (k === 'tileInStrokeColour' && !s.tileInStroke) s.tileInStroke = 1; // a colour picked for a line that's off: on at 1 px
+      if (k === 'tileOutStrokeColour' && !s.tileOutStroke) s.tileOutStroke = 1;
       save();
     });
     // the sliders: dragged anywhere along them, or the arrow keys (Shift for tens), Home and End
@@ -362,7 +390,7 @@ export function mountLook(root, { toast }) {
         const attr = 'data-look-pick-' + k.toLowerCase(), b = ev.target.closest('[' + attr + ']');
         if (!b) continue;
         const v = b.getAttribute(attr);
-        s[k] = k === 'strokeWidth' || k === 'iconStroke' ? Number(v) : k === 'mono' ? v === 'true' : v;
+        s[k] = ['strokeWidth', 'iconStroke', 'tileInStroke', 'tileOutStroke'].includes(k) ? Number(v) : k === 'mono' ? v === 'true' : v;
         if (k === 'iconMode') s.iconMono = v === 'mono';
         save();
         return;
