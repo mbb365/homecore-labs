@@ -51,7 +51,7 @@ button,input{font:inherit}
   --color-bg-chip:#fbf9f6;--color-fill-selected:#26221e;--color-text-on-selected:#fbf9f6;--color-bg-segment-selected:#fbf9f6;
   /* accessibility (Matt, 29 Oct): a deeper blue, 3.2 to 3.7:1 on these backgrounds, for focus rings, outlines and
      switches; the selected fill (the bottom bar's open page) the bright, as in dark mode */
-  --color-accent-primary:#0288d1;--color-border-focus:#0288d1;
+  --color-accent-primary:#03a9f4;--color-border-focus:#03a9f4; /* one blue in both modes, Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); was #0288d1 */
   --scrim:rgba(38,34,30,.32);--lift:rgba(38,34,30,.16)}
 
 :host(.lightBody){background:#EEEBE8;color-scheme:light}
@@ -59,7 +59,7 @@ button,input{font:inherit}
 .view{display:none;width:100%;max-width:1184px;margin:0 auto;padding:var(--ha-space-6) var(--ha-space-6) 76.8px}.view.active{display:block;flex:1 0 auto}
 .card,.panel,.tile{
   position:relative;background:var(--card);border-radius:36px;padding:var(--ha-space-6);
-  border-top:0.32px solid var(--line);border-left:0.32px solid var(--line);border-right:0.32px solid var(--line);border-bottom:0.16px solid var(--lineb)
+  border:0.4px solid var(--line) /* the 0.4 hairline all round, Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); was 0.32 with 0.16 at the bottom */
 }
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--ha-space-4)}
 .eyebrow{text-transform:uppercase;color:var(--muted)}

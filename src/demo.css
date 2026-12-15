@@ -183,7 +183,7 @@
 .hcPhotoActions{display:flex;align-items:center;gap:var(--ha-space-3)}
 .hcPhoto .hcBtn{height:40px}
 .hcFields{display:grid;gap:var(--ha-space-4);padding:var(--ha-space-4)!important}
-.hcFields>.hcCardTitle{font:500 18px/1.2 var(--font-tile);letter-spacing:-.01em;color:var(--text);margin-top:calc(-1 * var(--ha-space-1))}
+.hcFields>.hcCardTitle{font:500 18px/1.1 var(--font-tile);letter-spacing:-.02em;color:var(--text);margin-top:calc(-1 * var(--ha-space-1))}
 .hcSoon p{margin:0;color:var(--muted);font:400 16px/1.4 var(--font)}
 .hcField{display:grid;gap:var(--ha-space-2)}
 .hcFieldName{font:600 14px/20px var(--font-tile);color:var(--text)}
@@ -272,10 +272,12 @@
 #homeView .hcMapCard .hcTrail{border-radius:var(--r-tile)}
 /* Settings: each group is a card (34), its rows 18 in, so the 16 switches, choices and lists inside nest (34 less 18) */
 #app.hcDemo #settingsView .toggleList{border-radius:var(--r-card)}
-#app.hcDemo #settingsView .toggleRow{padding-left:var(--ha-space-4);padding-right:var(--ha-space-4)}
+/* settings lists: 12 inside their card; rows 56 at least, 4 above and below, 12 at the sides and between, corner 24 (Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); were 12 / 16 and square, the list 4 in) */
+#app.hcDemo #settingsView .toggleRow{min-height:56px;padding:var(--ha-space-1) var(--ha-space-3);gap:var(--ha-space-3);border-radius:24px}
 #app.hcDemo #settingsView .toggleRow:not([hidden])~.toggleRow::before{left:18px}
 /* the first and last rows' controls 18 from the card's top and bottom too */
-#app.hcDemo #settingsView .toggleList{padding-block:var(--ha-space-1)}
+#app.hcDemo #settingsView .toggleList{padding:var(--ha-space-3)}
+#app.hcDemo #settingsView .toggleRow::before{left:var(--ha-space-3)!important;right:var(--ha-space-3)!important} /* the line between rows from where their words start */
 /* Devices: a device's chip 18 in from its card (10 + 8), so its 16 corner nests in the card's 34 */
 .hcDevTable :is(th,td):first-child{padding-left:var(--ha-space-3)}
 .hcDevTable :is(th,td):last-child{padding-right:var(--ha-space-3)}
@@ -331,7 +333,7 @@
 
 /* ---------- Settings (Matt, 9 Nov) ---------- */
 /* a group's title inside its card: HomeCore's card header, 18 in, 14 from the top */
-#app.hcDemo #settingsView .toggleList>.hcCardTitle{display:flex;align-items:center;min-height:28px;padding:var(--ha-space-3) var(--ha-space-4) var(--ha-space-1);font:500 18px/1.2 var(--font-tile);letter-spacing:-.01em;color:var(--text)}
+#app.hcDemo #settingsView .toggleList>.hcCardTitle{display:flex;align-items:center;min-height:28px;padding:0 var(--ha-space-3) var(--ha-space-1);font:500 18px/1.1 var(--font-tile);letter-spacing:-.02em;color:var(--text)}
 #app.hcDemo #settingsView .toggleList>.hcCardTitle+.toggleRow::before{display:none}
 /* the segmented choices as tall as the lists beside them (32): pieces 3 in, 26 tall, corner 13 */
 /* settings choices are segments on the rule: 44, corner 16; each 36, corner 12 (Design 01; they were a compact 32) */
@@ -373,14 +375,14 @@
 .hcActivityBar .tfSeg button{flex:0 0 auto;padding:0 var(--ha-space-4)}
 .hcActivityDays{display:grid;gap:var(--ha-space-4);max-width:760px}
 .hcActivityCard{display:grid;gap:0}
-.hcActivityCard>.hcCardTitle{display:flex;align-items:center;min-height:28px;padding:var(--ha-space-1) var(--ha-space-2) var(--ha-space-3);font:500 18px/1.2 var(--font-tile);letter-spacing:-.01em;color:var(--text)}
+.hcActivityCard>.hcCardTitle{display:flex;align-items:center;min-height:28px;padding:var(--ha-space-1) var(--ha-space-2) var(--ha-space-3);font:500 18px/1.1 var(--font-tile);letter-spacing:-.02em;color:var(--text)}
 #app .hcActivityRow{grid-template-columns:46px var(--chip-size) minmax(0,1fr)}
 .hcActivityTime{font:500 13px/1 var(--font-tile);color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* the summaries' popout beside the edit tray (Matt, 9 Nov) */
 .hcSumsPop{position:fixed;z-index:260;right:calc(min(608px,100vw - 56px) + 12px);width:300px;display:grid;gap:2px;padding:var(--ha-space-3)!important;background:var(--card);box-shadow:var(--hc-hair-all),0 10px 30px rgba(0,0,0,.35)}
 .hcSumsPop[hidden]{display:none}
-.hcSumsPop>.hcCardTitle{padding:var(--ha-space-1) var(--ha-space-2) var(--ha-space-2);font:500 18px/1.2 var(--font-tile);color:var(--text)}
+.hcSumsPop>.hcCardTitle{padding:var(--ha-space-1) var(--ha-space-2) var(--ha-space-2);font:500 18px/1.1 var(--font-tile);letter-spacing:-.02em;color:var(--text)}
 .hcSumRow{display:flex;align-items:center;gap:var(--ha-space-3);min-height:var(--tile-min);padding:0 var(--ha-space-2)}
 .hcSumRow .hcRowName{flex:1}
 .hcSumRow .tfIcon{background-color:var(--hc-icon)}

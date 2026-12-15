@@ -8,7 +8,7 @@
 
 /* cards: hairline 0.4 all round on cards of tiles; 0.2 with 0.4 along the bottom on the others */
 #homeView .card{padding:var(--inset);border-radius:var(--r-card);box-shadow:var(--hc-hair)}
-#homeView .card:has(>.activityHeader){padding-top:var(--ha-space-4);box-shadow:var(--hc-hair-all)}
+#homeView .card:has(>.activityHeader){padding-top:var(--ha-space-3);box-shadow:var(--hc-hair-all)} /* 12 all round, titled or not: Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); was 16 at the top */
 /* cards are as tall as their tiles (the prototype's 288 minimum is gone) */
 #homeView .activityCard{min-height:0}
 /* header: 28 tall, 18 in from the card's sides, title only, 10 above the tiles */
@@ -1103,7 +1103,7 @@ button.tfAreaIcon{cursor:pointer}
 .hcInfoText ul{margin:var(--ha-space-2) 0 0;padding-left:var(--ha-space-4)}
 .hcInfoMore{align-self:flex-start;font:600 14px/20px var(--font-tile);color:var(--primary);text-decoration:underline}
 /* Home's welcome message: a line above the home's name (Matt, 12 Nov) */
-.tfDashTitle .tfGreeting{display:block;margin-bottom:var(--ha-space-2);font:500 20px/1.2 var(--font-tile);letter-spacing:0;color:var(--muted)}
+.tfDashTitle .tfGreeting{display:block;margin-bottom:var(--ha-space-2);font:500 16px/1.2 var(--font-tile);letter-spacing:0;color:var(--muted)} /* 16 grey, 8 above the name: Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); was 20 */
 /* titles in light mode: card titles and tile and row names were #55504A (Matt, 12 Nov); since 3 Dec light mode has two
    text tones only, the text colour and muted, so they take the text colour (Matt: "too many different colors… uniformly the same") */
 #app.light{--title:var(--text)}
@@ -1173,7 +1173,7 @@ button.tfAreaIcon{cursor:pointer}
 @media(max-width:620px){
   #app .tfMoreBackdrop{place-items:end center;padding:0 var(--ha-space-4) max(16px,env(safe-area-inset-bottom,0px))}
   #app .tfMoreBackdrop .tfMorePair{width:100%;max-height:85dvh}
-  #app .tfMoreBackdrop :is(.tfMore,.tfMoreSideInner){width:100%;border-radius:var(--r-card);box-shadow:inset 0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.28)}
+  #app .tfMoreBackdrop :is(.tfMore,.tfMoreSideInner){width:100%;border-radius:var(--r-card);box-shadow:inset 0 0 0 .4px var(--line)}
   #app .tfMoreBackdrop .tfMore{padding-top:var(--ha-space-3);outline:none}
   #app .tfMoreBackdrop .tfMore::before{content:"";display:block;position:sticky;top:10px;z-index:2;flex:none;width:36px;height:5px;margin:0 auto;border-radius:3px;background:var(--line)}
   #app .tfMoreBackdrop .tfMore [data-more-close]{display:none}
@@ -1625,9 +1625,10 @@ button.tfAreaIcon{cursor:pointer}
    can see (Matt, 26 Nov: "the background for it should be about 80%… a noticeable stroke") */
 #app :is(.tfMore,.tfMore.wide,.hcSumsPop,.sheet,.modal,.hcDrawerPanel){background:color-mix(in srgb,var(--color-bg-card) 80%,transparent)!important;-webkit-backdrop-filter:blur(28px) saturate(1.1)!important;backdrop-filter:blur(28px) saturate(1.1)!important;
   --text:var(--color-text-primary)!important;--muted:var(--color-text-muted)!important;--tile:var(--color-bg-tile)!important;--hc-icon-soft:color-mix(in srgb,var(--color-text-primary) 9%,transparent)!important;color:var(--color-text-primary)!important;
-  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--color-text-primary) 22%,transparent),0 24px 64px rgba(0,0,0,.22)!important}
+  box-shadow:inset 0 0 0 .4px var(--line)!important} /* no shadow, the 0.4 hairline: Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); was a 1.5 ring and a drop shadow */
+#app :is(.hcMoreMenu,.hcHomeMenu,.tfBoardMenu,.hcSecDialog,.hcAceMenu){box-shadow:inset 0 0 0 .4px var(--line)!important} /* menus and dialogs the same (Shadows: none) */
 /* their Close and Back: squircles, a soft fill on hover */
-#app :is(.tfMore,.hcSumsPop,.sheet,.modal) .tfBack{border-radius:12px!important;overflow:hidden;transition:background .15s ease}
+#app :is(.tfMore,.hcSumsPop,.sheet,.modal) .tfBack{width:40px;height:40px;border-radius:16px!important;overflow:hidden;transition:background .15s ease}
 #app :is(.tfMore,.hcSumsPop,.sheet,.modal) .tfBack:hover{background:var(--tile)}
 #app :is(.tfMore,.hcSumsPop,.sheet,.modal) .tfBack::before,#app :is(.tfMore,.hcSumsPop,.sheet,.modal) .tfBack::after{border-radius:inherit!important}
 /* the edit tray's cards jump and wiggle once when the empty dashboard is pressed */
@@ -1776,7 +1777,7 @@ button.tfAreaIcon{cursor:pointer}
 #app :is(.toast,.tfTooltip,.densityBadge){background:var(--color-fill-bright);color:var(--color-text-on-bright)}
 /* the overview's type, option D (Matt, 3 Dec; the HomeCore demo's 33b794a): the clock, date and weather in the greeting's
    weight (500), and area names and card titles at the greeting's size and weight, 20 / 500 */
-#app #homeView :is(.activityTitle,.tfRoomTile>.tfActionHead .tfName>.activityRowName){font:500 20px/1.2 var(--font-tile);letter-spacing:0}
+#app #homeView :is(.activityTitle,.tfRoomTile>.tfActionHead .tfName>.activityRowName){font:500 18px/1.1 var(--font-tile);letter-spacing:-.02em} /* card titles 18 / 1.1, 500, −2%: Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); was 20 / 1.2 */
 
 /* Edit area card as a popup, its pickers and its own Large callouts and Device icons, and Home's Large callouts and
    Device icons (from the HomeCore demo at 7eefcde, 7 Dec; Matt: "move this to labs") */
@@ -1802,7 +1803,7 @@ button.tfAreaIcon{cursor:pointer}
 .hcInfoToggle strong{font-weight:500}
 /* the head's buttons (Close, Back, History, Settings, the menu) are squircles, not circles (Matt, 26 Nov): the icon chip's
    shape, their corners nesting in the popup's (its 34 less its 20 = 14); a soft fill on hover, as a chip's */
-#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack{border-radius:14px!important;transition:background .15s ease}
+#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack{width:40px;height:40px;border-radius:16px!important; /* icon buttons 40, corner 16: Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); were 34, corner 12 and 14 */transition:background .15s ease}
 #app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack:hover{background:var(--tile)}
 #app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack:focus-visible{outline:2px solid var(--primary,#03a9f4);outline-offset:0}
 #app .hcAceBack{grid-column:1/-1;flex:0 0 100%}
