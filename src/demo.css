@@ -683,5 +683,7 @@
 .hcLookMoved{display:grid;justify-items:start;gap:var(--ha-space-3);padding:var(--ha-space-4);border-radius:var(--r-card);background:var(--color-bg-card);color:var(--color-text-primary)}
 /* a background's text colour, beside it (15 Dec) */
 .hcTextPick{display:inline-flex;align-items:center;gap:var(--ha-space-2)}
+.hcNamedCtl{display:inline-flex;align-items:center;gap:var(--ha-space-2)}
+.hcNamedCtl .hcTextPickLabel{min-width:44px}
 .hcTextPickLabel{font:500 13px/1 var(--font);color:var(--muted)}
 .hcLookMoved p{margin:0;font:400 14px/20px var(--font);color:var(--color-text-muted)}
