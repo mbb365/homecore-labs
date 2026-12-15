@@ -15,6 +15,14 @@ const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient
   popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null,
   // (15 Dec) the summaries' and info icons' chip: its white fill, glow and shadow (0–100); the text colour (null: automatic)
   infoFill: 55, infoGlow: 70, infoShadow: 10, textColour: null };
+// which values each Style row puts back to the start with its own Reset
+const RESETS = {
+  Cards: ['card', 'opacity'], 'Override the theme': ['bgOver'], Background: ['bg', 'gradient', 'bgColour'], Strokes: ['strokes', 'stroke'],
+  'Stroke width': ['strokeWidth'], 'Stroke opacity': ['strokeOpacity'], 'Pop-up colour': ['popColour'], 'Pop-up opacity': ['popOpacity'],
+  'Primary colour': ['primary'], 'Secondary colour': ['secondary'], 'Text colour': ['textColour'], Fill: ['infoFill'], Glow: ['infoGlow'], Shadow: ['infoShadow'],
+  Colour: ['mono'], Icons: ['icons'], 'Icon colour': ['iconMode', 'iconOne', 'iconMono'], 'Icon stroke': ['iconStroke'], 'Icon stroke colour': ['iconStrokeColour'],
+  Corners: ['corners'], 'Dashboards only': ['dashOnly'],
+};
 // a setting saved before 11 Nov: transparency, turned round; and before 26 Nov the theme's background was the start, now
 // the dynamic one is (Matt, 26 Nov: "by default make the background… dynamic… to the person's time zone")
 const migrate = (v) => {
@@ -120,7 +128,7 @@ export function mountLook(root, { toast }) {
        tile control"): a white fill, a white glow and a shadow under it, each 0 to 100; dark mode the same, quieter */
     {
       const F = s.infoFill / 100, G = s.infoGlow / 100, S = s.infoShadow / 100, f2 = (x) => +x.toFixed(3);
-      const ICONS = ':is(#homeView .tfSum:not([data-summary="alerts"]) .tfIcon,.tfIcon[data-more],.tfIcon[data-sec-more],.tfRoomDev>span.tfIcon)';
+      const ICONS = ':is(#homeView .tfSum:not([data-summary="alerts"]) .tfIcon,.hcLookPreview .tfSum:not([data-summary="alerts"]) .tfIcon,.tfIcon[data-more],.tfIcon[data-sec-more],.tfRoomDev>span.tfIcon)';
       const chip = (fill, glow, edge) => 'background-color:rgba(255,255,255,' + f2(fill) + ')!important;background-image:linear-gradient(180deg,rgba(255,255,255,' + f2(fill * 0.8) + '),rgba(255,255,255,0))!important;' +
         'box-shadow:inset 0 1px 0 rgba(255,255,255,' + f2(edge) + '),0 1px 2px rgba(0,0,0,' + f2(S * 0.5) + '),0 3px 10px rgba(0,0,0,' + f2(S * 0.6) + '),0 2px 12px rgba(255,255,255,' + f2(glow) + ')';
       css += '#app#app.house.light ' + ICONS + '{' + chip(F, G, Math.min(1, 0.4 + F)) + '}' +
@@ -223,7 +231,9 @@ export function mountLook(root, { toast }) {
   // the controls, as a group in Appearance
   const look = root.querySelector('[data-house-pane="style"] > .card');
   if (look) {
-    const row = (title, status, control, attr = '') => '<div class="toggleRow"' + attr + '><div><strong>' + title + '</strong>' + (status ? '<div class="status">' + status + '</div>' : '') + '</div>' + control + '</div>';
+    // each setting's own Reset, beside its name while it's changed (Matt, 15 Dec: "add a reset to each of the things you can change")
+    const reset = (title) => (RESETS[title] ? '<button class="pill hcRowReset" type="button" data-look-reset-keys="' + RESETS[title].join(',') + '" aria-label="Reset ' + title + '" hidden>Reset</button>' : '');
+    const row = (title, status, control, attr = '') => '<div class="toggleRow"' + attr + '><div><span class="hcRowHead"><strong>' + title + '</strong>' + reset(title) + '</span>' + (status ? '<div class="status">' + status + '</div>' : '') + '</div>' + control + '</div>';
     const swatch = (k, label) => '<label class="hcSwatch"><input type="color" data-look="' + k + '" aria-label="' + label + '"></label>';
     const choice = (k, label, opts) => '<div class="themeChoice" role="group" aria-label="' + label + '">' + opts.map(([v, t]) => '<button class="wxLayoutBtn" type="button" data-look-pick-' + k.toLowerCase() + '="' + v + '">' + t + '</button>').join('') + '</div>';
     // HomeCore's slider (the light tile's bar, Matt, 11 Nov), its value on the left
@@ -233,7 +243,7 @@ export function mountLook(root, { toast }) {
     // Theme or a colour of your own (k null is the theme's)
     const mode = (k, label, first = 'Theme') => '<div class="themeChoice" role="group" aria-label="' + label + '"><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="theme">' + first + '</button><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="colour">Colour</button></div>';
     const pair = (...parts) => '<span class="hcRowControls">' + parts.join('') + '</span>';
-    look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview" inert></div><div class="hcLookControls">' +
+    look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview"></div><div class="hcLookControls">' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards and background</div>' +
       row('Cards', 'Their colour, and how much of the background shows through. Text turns light or dark to suit.', pair(swatch('card', 'Card colour'), range('opacity', 'Card opacity'))) +
       row('Override the theme', 'Off, the background follows the theme: the day’s sky when it’s light, the night’s when it’s dark. Picking a background below turns it on.', '<button class="switch" type="button" role="switch" data-look-switch="bgOver" aria-label="Override the theme"></button>') +
@@ -288,6 +298,7 @@ export function mountLook(root, { toast }) {
       popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE, iconStrokeColour: s.iconStrokeColour || s.stroke || rgbHex(t.line),
       infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
+    list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = (keys.includes('bg') && !s.bgOver) || keys.every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
     list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
     list.querySelectorAll('[data-look]').forEach((el) => { if (root.activeElement !== el) el.value = val[el.dataset.look]; });
     list.querySelectorAll('[data-look-bar]').forEach((el) => { const v = val[el.dataset.lookBar]; el.querySelector('i').style.width = v + '%'; el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', v + '%'); });
@@ -356,6 +367,8 @@ export function mountLook(root, { toast }) {
         save();
         return;
       }
+      const rs = ev.target.closest('[data-look-reset-keys]');
+      if (rs) { rs.dataset.lookResetKeys.split(',').forEach((k) => { s[k] = BLANK[k]; }); save(); return; }
       const md = ev.target.closest('[data-look-mode]');
       if (md) { const k = md.dataset.lookMode; s[k] = md.dataset.v === 'theme' ? null : s[k] || list.querySelector('[data-look="' + k + '"]').value; save(); return; }
       // Share: the settings as text, out and in
@@ -426,9 +439,33 @@ export function mountLook(root, { toast }) {
       c.removeAttribute('id');
       c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
       c.classList.remove('tfDragging', 'mvDrag');
+      [...c.querySelectorAll(':scope.tfDash-favs>.activityRows>.activityRow, :scope>.activityRows>.activityRow')].slice(4).forEach((n) => n.remove()); // four favourites are enough to see
       Object.assign(c.style, { position: 'relative', left: '', top: '', transform: '', translate: '', width: '100%', height: el.classList.contains('tfDash-favs') ? 'auto' : (el.offsetHeight || rows * 76 - 16) + 'px' });
       return c;
     }));
+    /* what the cards don't show (Matt, 15 Dec: "we're missing some previews… what we're actually editing… and what we're
+       not seeing reflected"): Home's summaries, for their icons' fill, glow and shadow and the icon colour; and a pop-up
+       with the primary colour's segments, switch, slider and button and the secondary colour's button, in the pop-up's
+       colour and opacity */
+    const sums = home.querySelector('.tfDash-bar');
+    if (sums) {
+      const c = sums.cloneNode(true);
+      c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+      c.classList.add('hcPvSums');
+      c.removeAttribute('style');
+      [...c.querySelectorAll('.activityRows>.activityRow')].slice(4).forEach((n) => n.remove());
+      preview.prepend(c);
+    }
+    const pop = document.createElement('section');
+    pop.className = 'tfMore hcPvPop';
+    pop.innerHTML = '<div class="tfMoreHead"><div class="activityTitle">Pop-up</div><button class="tfBack" type="button" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18"/><path d="M18 6L6 18"/></svg></button></div>' +
+      '<div class="themeChoice"><button class="wxLayoutBtn" type="button" aria-pressed="true" tabindex="-1">On</button><button class="wxLayoutBtn" type="button" aria-pressed="false" tabindex="-1">Off</button></div>' +
+      '<div class="hcPvLine"><span>Brightness</span><span class="tfBar pos"><i style="width:62%"></i></span></div>' +
+      '<div class="hcPvLine"><span>Notifications</span><button class="switch on" type="button" tabindex="-1"></button></div>' +
+      '<div class="hcPvLine hcPvBtns"><button class="hcBtn" type="button" tabindex="-1">Cancel</button><button class="primary" type="button" tabindex="-1">Save</button></div>';
+    preview.append(pop);
+    // each piece can't be used, but the preview itself scrolls when it's taller than the window
+    [...preview.children].forEach((c) => { c.inert = true; });
   }
   if (preview) new MutationObserver(fillPreview).observe(settings, { attributes: true, attributeFilter: ['class'] });
   if (stylePane) new MutationObserver(fillPreview).observe(stylePane, { attributes: true, attributeFilter: ['class'] });

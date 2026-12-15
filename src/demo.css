@@ -333,7 +333,7 @@
 
 /* ---------- Settings (Matt, 9 Nov) ---------- */
 /* a group's title inside its card: HomeCore's card header, 18 in, 14 from the top */
-#app.hcDemo #settingsView .toggleList>.hcCardTitle{display:flex;align-items:center;min-height:28px;padding:0 var(--ha-space-3) var(--ha-space-1);font:500 18px/1.1 var(--font-tile);letter-spacing:-.02em;color:var(--text)}
+#app.hcDemo #settingsView .toggleList>.hcCardTitle{display:flex;align-items:center;min-height:28px;padding:0 var(--ha-space-3) var(--ha-space-1);font:500 18px/1.1 var(--font-tile);letter-spacing:-.02em;font-style:italic;color:var(--text)}
 #app.hcDemo #settingsView .toggleList>.hcCardTitle+.toggleRow::before{display:none}
 /* the segmented choices as tall as the lists beside them (32): pieces 3 in, 26 tall, corner 13 */
 /* settings choices are segments on the rule: 44, corner 16; each 36, corner 12 (Design 01; they were a compact 32) */
@@ -514,12 +514,29 @@
 #housePane .hcLookControls{grid-column:1;grid-row:1;min-width:0;display:grid;align-content:start;gap:var(--ha-space-6)} /* Cards and background, and Style, apart (Matt, 15 Dec) */
 #app #housePane .hcLookPreview{grid-column:2;grid-row:1;position:sticky;top:24px;display:flex;flex-direction:column;flex-wrap:nowrap;gap:16px;min-height:460px;padding:24px;box-sizing:border-box;border-radius:32px;background-color:var(--page);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 14%,transparent),0 16px 48px rgba(0,0,0,.18);overflow:hidden}
 #app #housePane .hcLookPreview>*{flex:none;max-width:100%}
+/* the preview's summaries and pop-up (15 Dec): summaries two across, as they wrap on a phone; the pop-up as a card in the flow */
+#app #housePane .hcLookPreview .hcPvSums{width:100%;padding:var(--ha-space-3)}
+#app #housePane .hcLookPreview .hcPvSums .tfIcon{color:var(--sum-ink,var(--hc-icon-ink))} /* (Home's rule is Home's own) */
+#app.house #housePane .hcLookPreview .tfSum[data-summary="climate"] .tfIcon svg :is(path,circle,rect):not(mask *){fill:currentColor} /* (its gradient is drawn on Home, hidden while settings are open) */
+#app #housePane .hcLookPreview>*{order:0!important} /* summaries, Favourites, the area, then the pop-up */
+#app #housePane .hcLookPreview .hcPvPop .activityTitle{font:500 18px/1.1 var(--font-tile);font-style:normal;letter-spacing:-.02em;color:var(--text)}
+#app #housePane .hcLookPreview .hcPvSums>.activityRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ha-space-2)}
+#app #housePane .hcLookPreview .hcPvSums>.activityRows>.activityRow{width:auto;min-width:0}
+#app #housePane .hcLookPreview .hcPvPop{position:relative;width:100%;height:auto;max-height:none;overflow:visible;box-sizing:border-box}
+.hcPvLine{display:flex;align-items:center;justify-content:space-between;gap:var(--ha-space-3);min-height:44px;font:400 14px/20px var(--font);color:var(--text)}
+.hcPvLine .tfBar{flex:0 1 160px;height:44px}
+.hcPvBtns{justify-content:flex-end}
+#app #housePane .hcLookPreview{max-height:calc(100vh - 48px);overflow:auto;scrollbar-width:none}
 @container housepane (width < 820px){
   #housePane [data-house-pane="style"]>.card{grid-template-columns:1fr}
   #app #housePane .hcLookPreview{grid-column:1;grid-row:1;position:relative;top:0;min-height:0}
   #housePane .hcLookControls{grid-row:2}
 }
 .hcLookGrads{display:flex;align-items:center;gap:8px}
+/* a Style row's name with its own Reset beside it (15 Dec) */
+.hcRowHead{display:flex;align-items:baseline;gap:var(--ha-space-3)}
+#app .hcRowReset{min-height:0;padding:0;font:500 13px/1 var(--font);color:var(--muted)}
+#app .hcRowReset[hidden]{display:none}
 /* Style → Share: the box values are pasted into (15 Dec) */
 .hcLookImport{display:grid;gap:var(--ha-space-2);padding:var(--ha-space-3) var(--ha-space-4)}
 .hcLookImport[hidden]{display:none}
