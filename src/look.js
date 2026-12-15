@@ -8,27 +8,41 @@
 import { pixelIcons } from './pixel-icons.js';
 
 const KEY = 'homecore-demo-look', IMG_KEY = 'homecore-demo-look-image';
+/* each card's background on or off (Matt, 15 Dec: "turn it on and off the summary card background. And the schedule background…
+   each individual thing's background"): Home's cards and an area page's; on, the card colour at the cards' opacity and the
+   card's words; off, clear, the page's words on it and no line round it. The start is how they're drawn now */
+const CARD_BGS = [
+  ['bgSums', 'Summaries', '#homeView .tfDashBarRow .tfDash-bar', false],
+  ['bgFavs', 'Favourites', '#homeView .tfDash-favs', true],
+  ['bgSched', 'Schedule', '#homeView .tfDash-sched', false],
+  ['bgAreas', 'Areas', '#homeView .tfDashTiles>.tfRoomTile', true],
+  ['bgWx', 'Weather', '#homeView .tfDash-wx', true],
+  ['bgEnergy', 'Energy', '#homeView .tfDash-energy', true],
+  ['bgAreaCards', 'An area’s cards', '#homeView>.grid>.card', true],
+];
 const BLANK = { card: null, opacity: 55, bgOver: false, bg: 'dynamic', gradient: 'dawn', bgColour: null, stroke: null, strokeOpacity: null, imgLum: null,
   strokes: 'system', strokeWidth: 1, mono: false, icons: 'standard', iconMono: false, corners: 'round', dashOnly: false,
   // (15 Dec) pop-ups: their colour (null: the theme's) and opacity; the primary and secondary colours (null: the theme's);
   // the icons Full, Monochrome or One colour (iconOne), and a line round each (0, 1 or 2)
   popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null,
   // (15 Dec) the summaries' and info icons' chip: its white fill, glow and shadow (0–100); the text colour (null: automatic)
-  infoFill: 17, infoGlow: 70, infoShadow: 10, // (fill 55 to 17: 70% less white, Matt, 15 Dec) textColour: null,
+  infoFill: 17, infoGlow: 70, infoShadow: 10, infoTint: 14, // (tint: the white at the summaries' icons' tops, 15 Dec; 14 as drawn) // (fill 55 to 17: 70% less white, Matt, 15 Dec) textColour: null,
   // (15 Dec) tiles in a card and tiles on their own: a background (null: as now) and a line round them (0, 1 or 2; its colour null: the theme's line)
   tileInBg: null, tileInStroke: 0, tileInStrokeColour: null, tileOutBg: null, tileOutStroke: 0, tileOutStrokeColour: null,
   // (15 Dec) the words on each thing whose colour can be picked (null: automatic, light or dark to suit what's under them)
   cardText: null, pageText: null, popText: null, primaryText: null, secondaryText: null, tileInText: null, tileOutText: null,
   // (15 Dec) the icons' own chips, by kind: the summaries' (their colour; fill, glow and shadow are infoFill/Glow/Shadow), the
   // ones in cards and tiles that can't be pressed, and the ones that can; colour null: as designed, fill null: as designed
+  ...Object.fromEntries(CARD_BGS.map(([k, , , on]) => [k, on])),
   iconSumInk: null, iconStillInk: null, iconPressInk: null, // (15 Dec) each kind's icon colour; null: automatic
   iconSumBg: null, iconStillBg: null, iconStillFill: null, iconStillGlow: 0, iconStillShadow: 0, iconPressBg: null, iconPressFill: null, iconPressGlow: 0, iconPressShadow: 0 };
 // which values each Style row puts back to the start with its own Reset
 const RESETS = {
+  ...Object.fromEntries(CARD_BGS.map(([k, label]) => [label, [k]])),
   Cards: ['card', 'opacity', 'cardText'], 'Override the theme': ['bgOver'], Background: ['bg', 'gradient', 'bgColour', 'pageText'], Strokes: ['strokes', 'stroke'],
   'Stroke width': ['strokeWidth'], 'Stroke opacity': ['strokeOpacity'], 'Pop-up colour': ['popColour', 'popText'], 'Pop-up opacity': ['popOpacity'],
   'Background in a card': ['tileInBg', 'tileInText'], 'Stroke in a card': ['tileInStroke', 'tileInStrokeColour'], 'Background on its own': ['tileOutBg', 'tileOutText'], 'Stroke on its own': ['tileOutStroke', 'tileOutStrokeColour'],
-  'Primary colour': ['primary', 'primaryText'], 'Secondary colour': ['secondary', 'secondaryText'], 'Text colour': ['textColour'], 'Summary icons': ['iconSumBg', 'iconSumInk', 'infoFill', 'infoGlow', 'infoShadow'],
+  'Primary colour': ['primary', 'primaryText'], 'Secondary colour': ['secondary', 'secondaryText'], 'Text colour': ['textColour'], 'Summary icons': ['iconSumBg', 'iconSumInk', 'infoFill', 'infoTint', 'infoGlow', 'infoShadow'],
   'Icons in cards and tiles': ['iconStillBg', 'iconStillInk', 'iconStillFill', 'iconStillGlow', 'iconStillShadow'], 'Icons you can press': ['iconPressBg', 'iconPressInk', 'iconPressFill', 'iconPressGlow', 'iconPressShadow'],
   Colour: ['mono'], Icons: ['icons'], 'Icon colour': ['iconMode', 'iconOne', 'iconMono'], 'Icon stroke': ['iconStroke'], 'Icon stroke colour': ['iconStrokeColour'],
   Corners: ['corners'], 'Dashboards only': ['dashOnly'],
@@ -150,8 +164,10 @@ export function mountLook(root, { toast }) {
       // the summaries' (and, until changed, the info icons'): white unless a colour's picked
       {
         const F = s.infoFill / 100, G = s.infoGlow / 100, S = s.infoShadow / 100, rgb = s.iconSumBg ? hexRgb(s.iconSumBg).join(',') : '255,255,255';
-        const chip = (fill, glow, edge) => 'background-color:rgba(' + rgb + ',' + f2(fill) + ')!important;background-image:linear-gradient(180deg,rgba(255,255,255,' + f2(fill * 0.8) + '),rgba(255,255,255,0))!important;' + shade(glow, S, edge);
-        css += '#app#app.house.light ' + SUM + '{' + chip(F, G, Math.min(1, 0.4 + F)) + '}' + '#app#app.house:not(.light) ' + SUM + '{' + chip(s.iconSumBg ? F : F * 0.18, G * 0.12, 0.08 + F * 0.25) + '}';
+        // the white at its top (Matt, 15 Dec: "a little white tint at the top… turn that up or down"): its own amount
+        const T = (s.infoTint ?? 14) / 100;
+        const chip = (fill, tint, glow, edge) => 'background-color:rgba(' + rgb + ',' + f2(fill) + ')!important;background-image:linear-gradient(180deg,rgba(255,255,255,' + f2(tint) + '),rgba(255,255,255,0))!important;' + shade(glow, S, edge);
+        css += '#app#app.house.light ' + SUM + '{' + chip(F, T, G, Math.min(1, 0.4 + F)) + '}' + '#app#app.house:not(.light) ' + SUM + '{' + chip(s.iconSumBg ? F : F * 0.18, T * 0.18, G * 0.12, 0.08 + F * 0.25) + '}';
         // the summaries' icons: their own colours, unless one's picked (the climate one drawn in it too, not its gradient)
         if (s.iconSumInk) css += '#app#app#app#app.house ' + SUM + '{color:' + s.iconSumInk + '!important}#app#app#app.house .tfSum .tfIcon svg :is(path,circle,rect):not(mask *){fill:currentColor!important}';
       }
@@ -188,6 +204,15 @@ export function mountLook(root, { toast }) {
         return out;
       };
       css += tile(IN, s.tileInBg, s.tileInStroke, s.tileInStrokeColour) + tile(OUT, s.tileOutBg, s.tileOutStroke, s.tileOutStrokeColour);
+    }
+    {
+      CARD_BGS.forEach(([k, , sel, start]) => {
+        if (s[k] === start) return; // as drawn
+        const where = '#app#app#app.hcDemo' + (sel.startsWith('#homeView>.grid') ? '.hcAreaHome' : '.tfOverview') + ':not(.tfEditing) ' + sel;
+        css += s[k]
+          ? where + '{background-color:color-mix(in srgb,var(--card) ' + s.opacity + '%,transparent)!important;box-shadow:var(--hc-hair-all)!important;--text:' + (s.cardText || 'var(--color-text-primary)') + '!important;--muted:var(--color-text-muted)!important;--title:var(--text)!important;--tile:var(--color-bg-tile)!important;color:var(--text)!important}'
+          : where + '{background:transparent!important;box-shadow:none!important;outline:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;--text:inherit!important;--muted:inherit!important;--tile:inherit!important;--title:var(--text)!important;color:var(--text)!important}';
+      });
     }
     /* the words on each (Matt, 15 Dec: "everywhere where I can change the background color on something, I should be able to
        change the text color that lives on top of it"): the page's, the cards', the pop-ups', the buttons' and the tiles' */
@@ -264,7 +289,7 @@ export function mountLook(root, { toast }) {
       // see the changes reflected in the overview page")
       (s.strokes === 'all' ? '#app#app.hcDemo.hcLook:is(:not(.tfEditing),.hcCardEditing):not(.hcLookOff) :is(' + SURFACES + ')' + SCOPE + ':not(:focus-visible),' + PV + ' :is(' + SURFACES + '):not(:focus-visible){outline:' + s.strokeWidth + 'px solid ' + rgba(line, lineA) + '!important;outline-offset:-' + s.strokeWidth + 'px!important}' +
         // not round what has no card behind it: Home's summaries and Schedule, their words on the background (Matt, 15 Dec)
-        '#app#app#app.hcDemo.tfOverview:not(.tfEditing) #homeView :is(.tfDashBarRow .tfDash-bar,.tfDash-sched){outline:none!important}' +
+        CARD_BGS.filter(([k]) => !s[k]).map(([, , sel]) => '#app#app#app.hcDemo:not(.tfEditing) ' + sel + '{outline:none!important}').join('') +
         // the Weather page's squares share one rounded box (a group): the line round the box, not round each square inside it
         // (Matt, 15 Dec: "something funny happens to the stroke on the weather page")
         '#app#app#app#app.hcDemo.hcLook:not(.hcLookOff) .wbGroup .wbCard{outline:none!important}' +
@@ -329,7 +354,7 @@ export function mountLook(root, { toast }) {
     const textPick = (k, label) => '<span class="hcTextPick"><span class="hcTextPickLabel">Text</span>' + mode(k, label, 'Automatic') + swatch(k, label) + '</span>';
     // an icon kind: its chip's colour, then fill, glow and shadow, each named
     const named = (label, ctl) => '<span class="hcNamedCtl"><span class="hcTextPickLabel">' + label + '</span>' + ctl + '</span>';
-    const iconKind = (bg, fill, glow, shadow, label, ink) => pair(named('Colour', mode(bg, label + ' colour') + swatch(bg, label + ' colour')), named('Icon', mode(ink, label + ' icon colour', 'Automatic') + swatch(ink, label + ' icon colour')), named('Fill', range(fill, label + ' fill')), named('Glow', range(glow, label + ' glow')), named('Shadow', range(shadow, label + ' shadow')));
+    const iconKind = (bg, fill, glow, shadow, label, ink, tint) => pair(named('Colour', mode(bg, label + ' colour') + swatch(bg, label + ' colour')), named('Icon', mode(ink, label + ' icon colour', 'Automatic') + swatch(ink, label + ' icon colour')), named('Fill', range(fill, label + ' fill')), tint ? named('Top tint', range(tint, label + ' top tint')) : '', named('Glow', range(glow, label + ' glow')), named('Shadow', range(shadow, label + ' shadow')));
     const pair = (...parts) => '<span class="hcRowControls">' + parts.join('') + '</span>';
     look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview"></div><div class="hcLookControls">' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards and background</div>' +
@@ -342,6 +367,9 @@ export function mountLook(root, { toast }) {
       row('Strokes', 'System is the fine line the design gives some cards. All cards puts a line round every one.', pair(choice('strokes', 'Strokes', [['system', 'System'], ['all', 'All cards']]), swatch('stroke', 'Stroke colour'))) +
       row('Stroke width', '', choice('strokeWidth', 'Stroke width', [['1', '1 px'], ['2', '2 px'], ['3', '3 px']]), ' data-look-row="width"') +
       row('Stroke opacity', 'At 100% the line is fully seen.', range('strokeOpacity', 'Stroke opacity')) +
+    '</div></div>' +
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Card backgrounds</div>' +
+      CARD_BGS.map(([k, label]) => row(label, 'On, its card behind it in the card colour; off, clear, its words on the page.', '<button class="switch" type="button" role="switch" data-look-switch="' + k + '" aria-label="' + label + ' background"></button>')).join('') +
     '</div></div>' +
     // (15 Dec: "change the color of your primary and secondary buttons… The current primary color is… that light OHF blue")
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Colours</div>' +
@@ -366,7 +394,7 @@ export function mountLook(root, { toast }) {
       row('Icon colour', 'Full gives each device its own colour while it’s on. Monochrome turns the icons grey. One colour lights every icon in the colour you pick.', pair(choice('iconMode', 'Icon colour', [['full', 'Full'], ['mono', 'Monochrome'], ['one', 'One colour']]), swatch('iconOne', 'Icon colour'))) +
       row('Icon stroke', 'A line round each icon.', choice('iconStroke', 'Icon stroke', [['0', 'None'], ['1', '1 px'], ['2', '2 px']])) +
       row('Icon stroke colour', 'Theme uses the cards’ stroke colour. Or a colour of your own.', pair(mode('iconStrokeColour', 'Icon stroke colour'), swatch('iconStrokeColour', 'Icon stroke colour')), ' data-look-row="iconstroke"') +
-      row('Summary icons', 'The icons in the summaries, and each area’s own icon. The icons that open more info share them until Icons you can press is changed. Theme is white.', iconKind('iconSumBg', 'infoFill', 'infoGlow', 'infoShadow', 'Summary icon', 'iconSumInk')) +
+      row('Summary icons', 'The icons in the summaries, and each area’s own icon. The icons that open more info share them until Icons you can press is changed. Theme is white.', iconKind('iconSumBg', 'infoFill', 'infoGlow', 'infoShadow', 'Summary icon', 'iconSumInk', 'infoTint')) +
       row('Icons in cards and tiles', 'Icons that can’t be pressed, in a card or a tile: a reading’s, a row’s. Theme is the grey chip; while a device is on its own colour stays.', iconKind('iconStillBg', 'iconStillFill', 'iconStillGlow', 'iconStillShadow', 'Still icon', 'iconStillInk')) +
       row('Icons you can press', 'The icons that turn something on or off, and those that open more info. The colour is the chip at rest; while a device is on its own colour stays.', iconKind('iconPressBg', 'iconPressFill', 'iconPressGlow', 'iconPressShadow', 'Pressable icon', 'iconPressInk')) +
     '</div></div>' +
@@ -475,6 +503,10 @@ export function mountLook(root, { toast }) {
     if ((el = t.closest('.hcBtn,.hcLeCancel'))) return { el, title: 'Secondary colour' };
     if ((el = t.closest('.activityRow,.tfRoomDev,.tfAction'))) return { el, title: el.matches('.tfRoomTile') || !el.parentElement?.closest(SURF_PICK) ? 'Background on its own' : 'Background in a card' };
     if ((el = t.closest(POPS_PICK))) return { el, title: 'Pop-up colour' };
+    for (const [k, label, sel] of CARD_BGS) {
+      const e = k === 'bgAreaCards' ? (app.classList.contains('hcAreaHome') && t.closest('.card')?.parentElement?.matches('#homeView>.grid') ? t.closest('.card') : null) : t.closest(sel.replace('#homeView ', ''));
+      if (e && e.closest('#homeView')) return { el: e, title: label };
+    }
     if ((el = t.closest('.card,.wbCard,.wbGroup'))) return { el, title: 'Cards' };
     if (t.closest('#homeView,#settingsView,.shell')) return { el: null, title: 'Background' };
     return null;
@@ -520,7 +552,7 @@ export function mountLook(root, { toast }) {
       iconSumBg: s.iconSumBg || '#ffffff', iconStillBg: s.iconStillBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')), iconPressBg: s.iconPressBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')),
       ...Object.fromEntries(['iconSumInk', 'iconStillInk', 'iconPressInk'].map((k) => [k, s[k] || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary')))])),
       iconStillFill: s.iconStillFill ?? 100, iconPressFill: s.iconPressFill ?? 100, iconStillGlow: s.iconStillGlow, iconStillShadow: s.iconStillShadow, iconPressGlow: s.iconPressGlow, iconPressShadow: s.iconPressShadow,
-      infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
+      infoTint: s.infoTint ?? 14, infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
     list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = keys.filter((k) => s.bgOver || !['bg', 'gradient', 'bgColour'].includes(k)).every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
     list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
