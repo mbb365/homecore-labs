@@ -4668,16 +4668,20 @@ export function mountTestFocus(root, { config, getHass }) {
     const moved = titleWas !== null && now !== titleWas && titleArea !== null && area !== titleArea;
     titleWas = now; titleArea = area;
     if (!moved || !titleShift || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const T = { duration: 520, easing: 'cubic-bezier(.2,0,0,1)' }, d = titleShift;
+    // one after the other (Matt, 15 Dec: coming back "needs to match that reverse"): in, the name moves across and then the
+    // back button grows; out, the back button shrinks and then the name moves back. A little overlap keeps it one motion
+    const E = 'cubic-bezier(.2,0,0,1)', MOVE = 440, POP = 300, LAP = 80, d = titleShift;
     if (area) {
       // in: the name from where Home's was, across; the back button grows where it lands (held there against the move)
-      name.animate([{ translate: -d + 'px 0' }, { translate: '0 0' }], T);
-      back?.animate([{ translate: d + 'px 0', scale: 0, opacity: 0 }, { translate: '0 0', scale: 1, opacity: 1 }], T);
-      name.querySelector('.hcAceToggle')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], T);
+      name.animate([{ translate: -d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E });
+      // the back button held in its place against the move, and only growing once the name is nearly there
+      back?.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E, composite: 'add' });
+      back?.animate([{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
+      name.querySelector('.hcAceToggle')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
     } else {
       // out: the name back from where the area's was; a stand-in back button shrinks away where the real one was
       const line = name.parentElement, lr = line.getBoundingClientRect(), nr = name.getBoundingClientRect(), wrap = document.createElement('div'); // (measured before the move starts)
-      name.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], T);
+      name.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, delay: POP - LAP, easing: E, fill: 'backwards' }); // waits where it was while the button shrinks
       wrap.innerHTML = backHtml;
       const ghost = wrap.firstElementChild;
       if (!ghost) return;
@@ -4685,7 +4689,7 @@ export function mountTestFocus(root, { config, getHass }) {
       if (getComputedStyle(line).position === 'static') line.style.position = 'relative';
       Object.assign(ghost.style, { position: 'absolute', left: nr.left - lr.left + 'px', top: '50%', marginTop: '-20px', pointerEvents: 'none' });
       line.appendChild(ghost);
-      ghost.animate([{ scale: 1, opacity: 1 }, { scale: 0, opacity: 0 }], { ...T, duration: 380, fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
+      ghost.animate([{ scale: 1, opacity: 1 }, { scale: 0, opacity: 0 }], { duration: POP, easing: E, fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
     }
   }
   const areaHead = (x, order) => '<div class="settingsHeader tfAreaHead" data-tf data-k="areahead" style="order:' + order + '">' +
