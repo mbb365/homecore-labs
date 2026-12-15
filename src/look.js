@@ -35,8 +35,28 @@ const BLANK = { card: null, opacity: 55, bgOver: false, bg: 'dynamic', gradient:
   // ones in cards and tiles that can't be pressed, and the ones that can; colour null: as designed, fill null: as designed
   ...Object.fromEntries(CARD_BGS.map(([k, , , on]) => [k, on])),
   iconSumInk: null, iconStillInk: null, iconPressInk: null, // (15 Dec) each kind's icon colour; null: automatic
-  iconOnFill: null, iconOnInk: null, iconOnGlow: 0, iconOnShadow: 0, // (15 Dec) icons while their device is on: the device colour's fill (null: 100, as drawn), icon, glow, shadow
-  iconSumBg: null, iconStillBg: null, iconStillFill: null, iconStillGlow: 0, iconStillShadow: 0, iconPressBg: null, iconPressFill: null, iconPressGlow: 0, iconPressShadow: 0 };
+  iconOnFill: null, iconOnInk: null, iconOnGlow: 0, iconOnShadow: null, // (15 Dec) icons while their device is on: the device colour's fill (null: 100, as drawn), icon, glow, shadow
+  iconSumBg: null, iconStillBg: null, iconStillFill: null, iconStillGlow: 0, iconStillShadow: null, iconPressBg: null, iconPressFill: null, iconPressGlow: 0, iconPressShadow: null }; // (shadows null: as drawn, 50)
+/* what each Style setting changes, on the page (Matt, 15 Dec: "a button… like an arrow and it takes me to and it highlights
+   what a card is"): the arrow beside a setting's name finds these on the open page, brings the first into view and
+   outlines them all for a moment */
+const SHOW = (() => {
+  const cards = '#homeView :is(.card,.wbCard,.wbGroup)', inCard = '#homeView :is(.card,.tfRoomTile) :is(.activityRow,.tfRoomDev,.tfAction)', own = '#homeView :is(.tfRoomTile,.tfActions>.tfAction)';
+  return {
+    'Override the theme': '#homeView', Background: '#homeView',
+    Cards: cards, Strokes: cards, 'Stroke width': cards, 'Stroke opacity': cards,
+    ...Object.fromEntries(CARD_BGS.map(([, label, sel]) => [label, sel])),
+    'Primary colour': '#homeView :is(.primary,.hcAddBtn,.switch,.tfBar,.themeChoice>[aria-pressed="true"],.tfSeg>[aria-pressed="true"])',
+    'Secondary colour': '#homeView :is(.hcBtn,.hcLeCancel)', 'Text colour': '#homeView :is(.tfDashTitle,.settingsTitle,.activityTitle)',
+    'Pop-up colour': ':is(.tfMore,.hcSumsPop,.modal,.sheet)', 'Pop-up opacity': ':is(.tfMore,.hcSumsPop,.modal,.sheet)',
+    'Background in a card': inCard, 'Stroke in a card': inCard, 'Background on its own': own, 'Stroke on its own': own,
+    Icons: '#homeView .tfIcon', 'Icon colour': '#homeView .tfIcon', 'Icon stroke': '#homeView .tfIcon', 'Icon stroke colour': '#homeView .tfIcon',
+    'Summary icons': '#homeView :is(.tfSum .tfIcon,.tfRoomIcon,.tfAreaIcon)', 'Icons in cards and tiles': '#homeView div.tfIcon:not(.tfSum *)',
+    'Icons you can press, off': '#homeView :is(button.tfIcon,.tfRoomDev>span.tfIcon):not(.on,[data-light]):not(:is(.on,[data-light]) *):not(.tfRoomIcon)',
+    'Icons you can press, on': '#homeView .tfIcon:is(.on[data-light],[data-light],.on[data-light] *):not(.tfSum *)',
+    Corners: '#homeView :is(.card,.tfAction)',
+  };
+})();
 // which values each Style row puts back to the start with its own Reset
 const RESETS = {
   ...Object.fromEntries(CARD_BGS.map(([k, label]) => [label, [k]])),
@@ -178,11 +198,19 @@ export function mountLook(root, { toast }) {
       /* (Matt, 15 Dec: "I can't see the icon itself, just… the background. So we need to be able to change the background and
          the icon"): an icon colour picked colours every icon of the kind, on ones too; else, on a chip colour picked that
          mostly shows, the icon at rest turns light or dark to suit it */
+      /* a chip's shading (Matt, 15 Dec: "they seem to have a default shadow set, even though everything's set to… 0%"): the
+         lit line along its top and the faint shade along its foot are part of it; 50 is how it's drawn, 0 takes it all off,
+         over 50 a shade under it too; the glow, a soft light round it */
+      const chipShade = (glow, shadow) => {
+        const k = (shadow ?? 50) / 50, drop = Math.max(0, k - 1), g = (glow || 0) / 100;
+        return 'box-shadow:inset 0 1px 0 rgba(255,255,255,' + f2(Math.min(1, 0.0375 * k)) + '),inset 0 -1px 0 color-mix(in srgb,currentColor ' + f2(3 * k) + '%,transparent),inset 0 -3px 6px color-mix(in srgb,currentColor ' + f2(3.5 * k) + '%,transparent),' +
+          '0 1px 2px rgba(0,0,0,' + f2(0.12 * drop) + '),0 3px 10px rgba(0,0,0,' + f2(0.16 * drop) + '),0 2px 12px rgba(255,255,255,' + f2(g) + ')';
+      };
       const kind = (sel, rest, bg, fill, glow, shadow, ink) => {
         let out = '';
         if (bg || fill != null) { const F = (fill ?? 100) / 100; out += '#app#app#app.house ' + rest + '{background-color:' + fillOf(bg, F) + '!important}'; if (bg && F >= 0.5 && !ink) out += '#app#app#app.house ' + rest + '{color:' + inkFor(lum(hexRgb(bg)))[0] + '!important}'; }
         if (ink) out += '#app#app#app#app.house ' + sel + '{color:' + ink + '!important;--light-ink:' + ink + '!important;--bare-d:' + ink + '!important;--bare-l:' + ink + '!important}';
-        if (glow || shadow) out += '#app#app#app.house.light ' + sel + '{' + shade(glow / 100, shadow / 100, 0.6) + '!important}' + '#app#app#app.house:not(.light) ' + sel + '{' + shade(glow / 100 * 0.12, shadow / 100, 0.12) + '!important}';
+        if (glow || shadow != null) out += '#app#app#app.house ' + sel + '{' + chipShade(glow, shadow) + '!important}';
         return out;
       };
       const STILL = ':is(div.tfIcon,.activityRowIcon):not(.tfSum *):not(' + AREA_ICON + ')';
@@ -196,9 +224,11 @@ export function mountLook(root, { toast }) {
         const ON = '.tfIcon:is(.on[data-light],[data-light],.on[data-light] *):not(.tfSum *):not(' + AREA_ICON + ')';
         if (s.iconOnFill != null) css += '#app#app#app#app.house ' + ON + '{background:color-mix(in srgb,var(--light-soft,var(--hc-icon)) ' + s.iconOnFill + '%,transparent)!important}';
         if (s.iconOnInk) css += '#app#app#app#app.house ' + ON + '{color:' + s.iconOnInk + '!important;--light-ink:' + s.iconOnInk + '!important}';
-        if (s.iconOnGlow || s.iconOnShadow) {
-          const G = s.iconOnGlow, S = s.iconOnShadow / 100;
-          css += '#app#app#app#app.house ' + ON + '{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 2px rgba(0,0,0,' + f2(S * 0.5) + '),0 3px 10px rgba(0,0,0,' + f2(S * 0.6) + '),0 2px 14px color-mix(in srgb,var(--light-soft,#fff) ' + G + '%,transparent)!important}';
+        if (s.iconOnGlow || s.iconOnShadow != null) {
+          // (lit: its top line brighter, as drawn; the glow in the device's colour)
+          const k = (s.iconOnShadow ?? 50) / 50, drop = Math.max(0, k - 1);
+          css += '#app#app#app#app.house ' + ON + '{box-shadow:inset 0 1px 0 rgba(255,255,255,' + f2(Math.min(1, 0.1375 * k)) + '),inset 0 -1px 0 color-mix(in srgb,currentColor ' + f2(3 * k) + '%,transparent),inset 0 -3px 6px color-mix(in srgb,currentColor ' + f2(3.5 * k) + '%,transparent),' +
+            '0 1px 2px rgba(0,0,0,' + f2(0.12 * drop) + '),0 3px 10px rgba(0,0,0,' + f2(0.16 * drop) + '),0 2px 14px color-mix(in srgb,var(--light-soft,#fff) ' + (s.iconOnGlow || 0) + '%,transparent)!important}';
         }
       }
     }
@@ -356,7 +386,9 @@ export function mountLook(root, { toast }) {
     const INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></svg>';
     const attrText = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     const info = (title, status) => (status ? '<button class="hcInfoBtn" type="button" aria-expanded="false" aria-label="About ' + attrText(title) + '" data-info-title="' + attrText(title) + '" data-info-text="' + attrText(status) + '">' + INFO + '</button>' : '');
-    const row = (title, status, control, attr = '') => '<div class="toggleRow"' + attr + '><div><span class="hcRowHead"><strong>' + title + '</strong>' + info(title, status) + reset(title) + '</span></div>' + control + '</div>';
+    const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5,17.59L15.59,7H9V5H19V15H17V8.41L6.41,19L5,17.59Z"/></svg>';
+    const showOn = (title) => (SHOW[title] ? '<button class="hcInfoBtn hcShowBtn" type="button" data-look-show-on="' + attrText(title) + '" aria-label="Show ' + attrText(title) + ' on the page" title="Show on the page">' + ARROW + '</button>' : '');
+    const row = (title, status, control, attr = '') => '<div class="toggleRow"' + attr + '><div><span class="hcRowHead"><strong>' + title + '</strong>' + info(title, status) + showOn(title) + reset(title) + '</span></div>' + control + '</div>';
     const swatch = (k, label) => '<label class="hcSwatch"><input type="color" data-look="' + k + '" aria-label="' + label + '"></label>';
     const choice = (k, label, opts) => '<div class="themeChoice" role="group" aria-label="' + label + '">' + opts.map(([v, t]) => '<button class="wxLayoutBtn" type="button" data-look-pick-' + k.toLowerCase() + '="' + v + '">' + t + '</button>').join('') + '</div>';
     // HomeCore's slider (the light tile's bar, Matt, 11 Nov), its value on the left
@@ -432,6 +464,7 @@ export function mountLook(root, { toast }) {
     '</div></div></div>');
   }
   const list = look?.querySelector('.hcLookControls');
+  let showTimer = 0;
   /* the Style panel (Matt, 15 Dec: "this style settings… in a pop-up window on the side… on every page… next to the show
      phone thing… to see it actually live happening as I'm changing it"): Style beside the floating phone's Hide (or Show
      phone) opens it, on the right, left of the phone when it's out; the same controls move into it from the settings page
@@ -571,8 +604,8 @@ export function mountLook(root, { toast }) {
       primaryText: s.primaryText || '#ffffff', secondaryText: s.secondaryText || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))),
       iconSumBg: s.iconSumBg || '#ffffff', iconStillBg: s.iconStillBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')), iconPressBg: s.iconPressBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')),
       ...Object.fromEntries(['iconSumInk', 'iconStillInk', 'iconPressInk'].map((k) => [k, s[k] || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary')))])),
-      iconOnFill: s.iconOnFill ?? 100, iconOnGlow: s.iconOnGlow, iconOnShadow: s.iconOnShadow, iconOnInk: s.iconOnInk || '#ffffff',
-      iconStillFill: s.iconStillFill ?? 100, iconPressFill: s.iconPressFill ?? 100, iconStillGlow: s.iconStillGlow, iconStillShadow: s.iconStillShadow, iconPressGlow: s.iconPressGlow, iconPressShadow: s.iconPressShadow,
+      iconOnFill: s.iconOnFill ?? 100, iconOnGlow: s.iconOnGlow, iconOnShadow: s.iconOnShadow ?? 50, iconOnInk: s.iconOnInk || '#ffffff',
+      iconStillFill: s.iconStillFill ?? 100, iconPressFill: s.iconPressFill ?? 100, iconStillGlow: s.iconStillGlow, iconStillShadow: s.iconStillShadow ?? 50, iconPressGlow: s.iconPressGlow, iconPressShadow: s.iconPressShadow ?? 50,
       infoTint: s.infoTint ?? 50, infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
     list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = keys.filter((k) => s.bgOver || !['bg', 'gradient', 'bgColour'].includes(k)).every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
@@ -644,6 +677,17 @@ export function mountLook(root, { toast }) {
         s[k] = ['strokeWidth', 'iconStroke', 'tileInStroke', 'tileOutStroke'].includes(k) ? Number(v) : k === 'mono' ? v === 'true' : v;
         if (k === 'iconMode') s.iconMono = v === 'mono';
         save();
+        return;
+      }
+      // the arrow: what this setting changes, shown on the page
+      const so = ev.target.closest('[data-look-show-on]');
+      if (so) {
+        const found = [...root.querySelectorAll(SHOW[so.dataset.lookShowOn])].filter((el) => el.getClientRects().length && !el.closest('.hcStylePanel,#settingsView'));
+        if (!found.length) { toast('There aren’t any on this page'); return; }
+        found[0].scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        root.querySelectorAll('.hcShowMe').forEach((el) => el.classList.remove('hcShowMe'));
+        found.forEach((el) => el.classList.add('hcShowMe'));
+        clearTimeout(showTimer); showTimer = setTimeout(() => found.forEach((el) => el.classList.remove('hcShowMe')), 2200);
         return;
       }
       const rs = ev.target.closest('[data-look-reset-keys]');

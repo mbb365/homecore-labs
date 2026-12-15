@@ -693,3 +693,7 @@
 @keyframes hcPicked{0%,25%{background-color:color-mix(in srgb,var(--primary) 16%,transparent)}100%{background-color:transparent}}
 #app .hcStylePanel .toggleRow.hcPicked{animation:hcPicked 2s ease-out}
 @media (prefers-reduced-motion:reduce){#app .hcStylePanel .toggleRow.hcPicked{animation-duration:.01s}}
+
+/* a setting's things shown on the page (its arrow, 15 Dec): outlined in the primary colour for a moment */
+#app#app#app#app#app .hcShowMe{outline:2px solid color-mix(in srgb,var(--primary) 75%,transparent)!important;outline-offset:3px!important;transition:outline-color .3s ease}
+#app#app#app#app#app #homeView.hcShowMe{outline-offset:-6px!important;border-radius:var(--r-card)}
