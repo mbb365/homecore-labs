@@ -26,7 +26,7 @@ const BLANK = { card: null, opacity: 55, bgOver: false, bg: 'dynamic', gradient:
   // the icons Full, Monochrome or One colour (iconOne), and a line round each (0, 1 or 2)
   popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null,
   // (15 Dec) the summaries' and info icons' chip: its white fill, glow and shadow (0–100); the text colour (null: automatic)
-  infoFill: 17, infoGlow: 70, infoShadow: 10, infoTint: 14, // (tint: the white at the summaries' icons' tops, 15 Dec; 14 as drawn) // (fill 55 to 17: 70% less white, Matt, 15 Dec) textColour: null,
+  infoFill: 17, infoGlow: 70, infoShadow: 10, infoTint: 50, // (the white at the summaries' icons' tops, its wash and lit edge, 15 Dec: 50 as drawn, 0 none, 100 twice) // (fill 55 to 17: 70% less white, Matt, 15 Dec) textColour: null,
   // (15 Dec) tiles in a card and tiles on their own: a background (null: as now) and a line round them (0, 1 or 2; its colour null: the theme's line)
   tileInBg: null, tileInStroke: 0, tileInStrokeColour: null, tileOutBg: null, tileOutStroke: 0, tileOutStrokeColour: null,
   // (15 Dec) the words on each thing whose colour can be picked (null: automatic, light or dark to suit what's under them)
@@ -165,9 +165,10 @@ export function mountLook(root, { toast }) {
       {
         const F = s.infoFill / 100, G = s.infoGlow / 100, S = s.infoShadow / 100, rgb = s.iconSumBg ? hexRgb(s.iconSumBg).join(',') : '255,255,255';
         // the white at its top (Matt, 15 Dec: "a little white tint at the top… turn that up or down"): its own amount
-        const T = (s.infoTint ?? 14) / 100;
+        const T = (s.infoTint ?? 50) / 50; // (1 as drawn)
         const chip = (fill, tint, glow, edge) => 'background-color:rgba(' + rgb + ',' + f2(fill) + ')!important;background-image:linear-gradient(180deg,rgba(255,255,255,' + f2(tint) + '),rgba(255,255,255,0))!important;' + shade(glow, S, edge);
-        css += '#app#app.house.light ' + SUM + '{' + chip(F, T, G, Math.min(1, 0.4 + F)) + '}' + '#app#app.house:not(.light) ' + SUM + '{' + chip(s.iconSumBg ? F : F * 0.18, T * 0.18, G * 0.12, 0.08 + F * 0.25) + '}';
+        // (Matt, 15 Dec: "turned the top tint down to 0 and I can still clearly see it": the lit edge along the top is part of it too)
+        css += '#app#app.house.light ' + SUM + '{' + chip(F, Math.min(1, F * 0.8 * T), G, Math.min(1, (0.4 + F) * T)) + '}' + '#app#app.house:not(.light) ' + SUM + '{' + chip(s.iconSumBg ? F : F * 0.18, Math.min(1, F * 0.8 * 0.18 * T), G * 0.12, Math.min(1, (0.08 + F * 0.25) * T)) + '}';
         // the summaries' icons: their own colours, unless one's picked (the climate one drawn in it too, not its gradient)
         if (s.iconSumInk) css += '#app#app#app#app.house ' + SUM + '{color:' + s.iconSumInk + '!important}#app#app#app.house .tfSum .tfIcon svg :is(path,circle,rect):not(mask *){fill:currentColor!important}';
       }
@@ -552,7 +553,7 @@ export function mountLook(root, { toast }) {
       iconSumBg: s.iconSumBg || '#ffffff', iconStillBg: s.iconStillBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')), iconPressBg: s.iconPressBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')),
       ...Object.fromEntries(['iconSumInk', 'iconStillInk', 'iconPressInk'].map((k) => [k, s[k] || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary')))])),
       iconStillFill: s.iconStillFill ?? 100, iconPressFill: s.iconPressFill ?? 100, iconStillGlow: s.iconStillGlow, iconStillShadow: s.iconStillShadow, iconPressGlow: s.iconPressGlow, iconPressShadow: s.iconPressShadow,
-      infoTint: s.infoTint ?? 14, infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
+      infoTint: s.infoTint ?? 50, infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
     list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = keys.filter((k) => s.bgOver || !['bg', 'gradient', 'bgColour'].includes(k)).every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
     list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
