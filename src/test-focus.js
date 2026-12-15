@@ -4615,7 +4615,7 @@ export function mountTestFocus(root, { config, getHass }) {
       '<span class="wbWx ' + kind + '" aria-hidden="true">' + art.svg + '</span></button>' +
       '<span class="hcHomeWxWords">' + esc(WX_WORDS[st.state] || st.state) + '</span>' + (t != null ? '<span class="hcHomeWxTemp">' + esc(Math.round(t) + unit) + '</span>' : '') + '</span>';
   }
-  let homeBarW = 0, homeEnd = null, homeEndHome = null, headVars = '', headW = 0, titleWas = null;
+  let homeBarW = 0, homeEnd = null, homeLaneW = null, headVars = '', headW = 0, titleWas = null;
   function alignHomeClock() {
     const title = grid?.querySelector('.tfDashTitle'), bar = grid?.querySelector('.tfDashBarRow > *');
     if (!overview || !title || !bar) return;
@@ -4632,9 +4632,13 @@ export function mountTestFocus(root, { config, getHass }) {
     const below = [...grid.querySelectorAll('[data-k]:not(.tfBoardHidden,.tfDashTitle,.tfDashTitle *,.tfDashBarRow,.tfDashBarRow *,.tfAreaHead)')].filter((el) => el.offsetWidth);
     const edge = below.length ? Math.max(...below.map(laidRight)) : null;
     homeEnd = edge == null ? Math.max(0, Math.round(right - bar.getBoundingClientRect().right)) : Math.max(0, Math.round(laidRight(title) - edge));
-    // an area's page is in Home's lane (15 Dec), so the weather and the time and date stay where Home has them (Matt, 15 Dec:
-    // they "should stay at the same space at the top"), not by the area's own cards
-    if (!app.classList.contains('hcAreaHome')) homeEndHome = homeEnd; else if (homeEndHome != null) homeEnd = homeEndHome;
+    // an area's page is in Home's lane (15 Dec), so the weather and the time and date end where Home's cards do (Matt, 15 Dec:
+    // they "should stay at the same space at the top"), not by the area's own: Home's lane is kept as a width (its title can
+    // be wider than its cards, so the gap at its end isn't the area's), and an area ends that far from its own left
+    const laidLeft = (el) => { let x = 0; for (let n = el; n; n = n.offsetParent) x += n.offsetLeft; return x; };
+    if (!app.classList.contains('hcAreaHome')) { if (edge != null) homeLaneW = { w: edge - Math.min(...below.map(laidLeft)), at: innerWidth }; }
+    // (measured at this window's width; after a resize away from Home, the area's own right edge, which is the lane's)
+    else homeEnd = homeLaneW?.at === innerWidth ? Math.max(0, Math.round(title.offsetWidth - homeLaneW.w)) : 0;
     easeTitle(title);
     title.style.setProperty('--sums-end', (homeEnd ?? 0) + 'px');
     // the weather tile just above the time and date

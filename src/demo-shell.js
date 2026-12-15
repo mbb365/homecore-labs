@@ -137,7 +137,8 @@ export function mountDemoShell(root, { getHass, homecore }) {
     // Home's lane: how wide its cards come to, which its areas and the other pages keep to (demo.css, 15 Dec)
     app.style.setProperty('--home-lane', right - left + 'px');
   };
-  addEventListener('resize', () => setTimeout(centreHome, 120));
+  // a resize away from Home: its lane is measured again when it's next shown, Home's widest (1336) until then
+  addEventListener('resize', () => { if (!app.classList.contains('tfOverview') || ['tfWeatherOpen', 'hcOnPage', 'tfAreaOpen'].some((c) => app.classList.contains(c))) app.style.removeProperty('--home-lane'); setTimeout(centreHome, 120); });
   [300, 1200].forEach((t) => setTimeout(centreHome, t));
   // Home's menu: after a short hover on Home (or Home focused from the keyboard) it shows beside it, Edit overview dashboard
   // in it; it stays while the pointer is on Home or the menu, and goes a moment after it leaves both
