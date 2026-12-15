@@ -449,6 +449,52 @@ export function mountLook(root, { toast }) {
     });
   };
   spBody.addEventListener('scroll', markStuck, { passive: true });
+  /* style mode (Matt, 15 Dec: "when in style mode, the user should be able to click on an element, and rather than that
+     element taking them to the other page… that element's settings get brought up to the top… and subtly highlight"):
+     while the panel is open, a press on the page picks the thing under it (it doesn't act), and the panel brings up its
+     setting; what can be picked shows a soft outline under the pointer. The side menu and the floating phone still work */
+  const SURF_PICK = '.card,.tfRoomTile,.tfMore,.hcSumsPop,.hcPvPop,.wbGroup';
+  const POPS_PICK = '.tfMore,.tfMoreSideInner,.hcSumsPop,.hcMoreMenu,.hcHomeMenu,.tfBoardMenu,.modal,.sheet,.confirmCard,.hcSecDialog';
+  const pickFor = (t) => {
+    if (!t?.closest || panel.contains(t) || t.closest('.hcRail,.hcDrawer,.hcMoreMenu,.hcInfoPop,.hcTopRight,.bottomNav')) return null;
+    let el;
+    if ((el = t.closest('.tfIcon,.activityRowIcon,.tfAreaIcon,.wbChip'))) {
+      if (el.closest('.tfSum')) return { el, title: 'Summary icons' };
+      return { el, title: el.matches('button,[data-more],[data-sec-more],.tfRoomDev>span') ? 'Icons you can press' : 'Icons in cards and tiles' };
+    }
+    if ((el = t.closest('.primary,.hcAddBtn,.switch,.tfBar,.themeChoice,.tfSeg,.wxLayoutBtn'))) return { el, title: 'Primary colour' };
+    if ((el = t.closest('.hcBtn,.hcLeCancel'))) return { el, title: 'Secondary colour' };
+    if ((el = t.closest('.activityRow,.tfRoomDev,.tfAction'))) return { el, title: el.matches('.tfRoomTile') || !el.parentElement?.closest(SURF_PICK) ? 'Background on its own' : 'Background in a card' };
+    if ((el = t.closest(POPS_PICK))) return { el, title: 'Pop-up colour' };
+    if ((el = t.closest('.card,.wbCard,.wbGroup'))) return { el, title: 'Cards' };
+    if (t.closest('#homeView,#settingsView,.shell')) return { el: null, title: 'Background' };
+    return null;
+  };
+  let pickedEl = null;
+  const outline = (el) => { if (pickedEl === el) return; pickedEl?.classList.remove('hcStylePick'); pickedEl = el; el?.classList.add('hcStylePick'); };
+  const bringUp = (title) => {
+    const row = [...list.querySelectorAll('.toggleRow')].find((r) => r.querySelector('strong')?.textContent === title);
+    if (!row) return;
+    const head = row.closest('.toggleList')?.querySelector(':scope>.hcCardTitle');
+    const top = row.getBoundingClientRect().top - spBody.getBoundingClientRect().top + spBody.scrollTop - (head ? head.offsetHeight : 0) - 8;
+    spBody.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    list.querySelectorAll('.hcPicked').forEach((r) => r.classList.remove('hcPicked'));
+    void row.offsetWidth; row.classList.add('hcPicked');
+    row.addEventListener('animationend', () => row.classList.remove('hcPicked'), { once: true });
+  };
+  const picking = () => !panel.hidden;
+  app.addEventListener('pointerdown', (ev) => {
+    if (!picking() || ev.button > 0) return;
+    const hit = pickFor(ev.composedPath()[0]);
+    if (!hit) return;
+    ev.preventDefault(); ev.stopPropagation();
+    bringUp(hit.title);
+  }, true);
+  // (and the click after it, so nothing opens or switches)
+  app.addEventListener('click', (ev) => { if (picking() && pickFor(ev.composedPath()[0])) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+  app.addEventListener('pointerover', (ev) => { if (!picking() || ev.pointerType === 'touch') return; outline(pickFor(ev.composedPath()[0])?.el || null); }, true);
+  app.addEventListener('pointerleave', () => outline(null));
+  addEventListener('hc-style-state', (ev) => { if (!ev.detail) outline(null); });
   addEventListener('hc-phone-moved', () => { if (!panel.hidden) place(); });
   // open again after a reload, on the page itself (not the floating phone's copy, or the On icons lab's)
   const framed = window.top !== window || new URLSearchParams(location.search).has('embed');

@@ -1803,9 +1803,9 @@ button.tfAreaIcon{cursor:pointer}
 .hcInfoToggle strong{font-weight:500}
 /* the head's buttons (Close, Back, History, Settings, the menu) are squircles, not circles (Matt, 26 Nov): the icon chip's
    shape, their corners nesting in the popup's (its 34 less its 20 = 14); a soft fill on hover, as a chip's */
-#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack{width:40px;height:40px;border-radius:16px!important; /* icon buttons 40, corner 16: Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); were 34, corner 12 and 14 */transition:background .15s ease}
-#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack:hover{background:var(--tile)}
-#app :is(.tfMoreHead,.hcSecDialog .hcLeHead) .tfBack:focus-visible{outline:2px solid var(--primary,#03a9f4);outline-offset:0}
+#app :is(.tfMoreHead,.hcSecDialog .hcLeHead,.hcSpHead) .tfBack{width:40px;height:40px;border-radius:16px!important; /* icon buttons 40, corner 16: Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); were 34, corner 12 and 14 */transition:background .15s ease}
+#app :is(.tfMoreHead,.hcSecDialog .hcLeHead,.hcSpHead) .tfBack:hover{background:var(--tile)}
+#app :is(.tfMoreHead,.hcSecDialog .hcLeHead,.hcSpHead) .tfBack:focus-visible{outline:2px solid var(--primary,#03a9f4);outline-offset:0}
 #app .hcAceBack{grid-column:1/-1;flex:0 0 100%}
 /* the popup's shade fills the window: it sits in the area page's grid, whose rule sets each item to the top of its row,
    and that shrank the shade to the popup's own height (Matt, 7 Dec: "the background opens up at half way") */
