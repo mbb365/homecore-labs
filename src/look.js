@@ -35,6 +35,7 @@ const BLANK = { card: null, opacity: 55, bgOver: false, bg: 'dynamic', gradient:
   // ones in cards and tiles that can't be pressed, and the ones that can; colour null: as designed, fill null: as designed
   ...Object.fromEntries(CARD_BGS.map(([k, , , on]) => [k, on])),
   iconSumInk: null, iconStillInk: null, iconPressInk: null, // (15 Dec) each kind's icon colour; null: automatic
+  iconOnFill: null, iconOnInk: null, iconOnGlow: 0, iconOnShadow: 0, // (15 Dec) icons while their device is on: the device colour's fill (null: 100, as drawn), icon, glow, shadow
   iconSumBg: null, iconStillBg: null, iconStillFill: null, iconStillGlow: 0, iconStillShadow: 0, iconPressBg: null, iconPressFill: null, iconPressGlow: 0, iconPressShadow: 0 };
 // which values each Style row puts back to the start with its own Reset
 const RESETS = {
@@ -43,7 +44,8 @@ const RESETS = {
   'Stroke width': ['strokeWidth'], 'Stroke opacity': ['strokeOpacity'], 'Pop-up colour': ['popColour', 'popText'], 'Pop-up opacity': ['popOpacity'],
   'Background in a card': ['tileInBg', 'tileInText'], 'Stroke in a card': ['tileInStroke', 'tileInStrokeColour'], 'Background on its own': ['tileOutBg', 'tileOutText'], 'Stroke on its own': ['tileOutStroke', 'tileOutStrokeColour'],
   'Primary colour': ['primary', 'primaryText'], 'Secondary colour': ['secondary', 'secondaryText'], 'Text colour': ['textColour'], 'Summary icons': ['iconSumBg', 'iconSumInk', 'infoFill', 'infoTint', 'infoGlow', 'infoShadow'],
-  'Icons in cards and tiles': ['iconStillBg', 'iconStillInk', 'iconStillFill', 'iconStillGlow', 'iconStillShadow'], 'Icons you can press': ['iconPressBg', 'iconPressInk', 'iconPressFill', 'iconPressGlow', 'iconPressShadow'],
+  'Icons in cards and tiles': ['iconStillBg', 'iconStillInk', 'iconStillFill', 'iconStillGlow', 'iconStillShadow'], 'Icons you can press, off': ['iconPressBg', 'iconPressInk', 'iconPressFill', 'iconPressGlow', 'iconPressShadow'],
+  'Icons you can press, on': ['iconOnFill', 'iconOnInk', 'iconOnGlow', 'iconOnShadow'],
   Colour: ['mono'], Icons: ['icons'], 'Icon colour': ['iconMode', 'iconOne', 'iconMono'], 'Icon stroke': ['iconStroke'], 'Icon stroke colour': ['iconStrokeColour'],
   Corners: ['corners'], 'Dashboards only': ['dashOnly'],
 };
@@ -187,6 +189,18 @@ export function mountLook(root, { toast }) {
       const PRESS = ':is(button.tfIcon,.tfRoomDev>span.tfIcon):not(' + AREA_ICON + ')';
       css += kind(STILL, STILL + ':not(.on,[data-light]):not(:is(.on,[data-light]) *)', s.iconStillBg, s.iconStillFill, s.iconStillGlow, s.iconStillShadow, s.iconStillInk) +
         kind(PRESS, PRESS + ':not(.on,[data-light]):not(:is(.on,[data-light]) *)', s.iconPressBg, s.iconPressFill, s.iconPressGlow, s.iconPressShadow, s.iconPressInk);
+      /* while a device is on (Matt, 15 Dec: "when something is on, it's currently displaying as that full background. So we
+         need… when in use and when not in use"): how much of its colour fills the chip (100 as drawn, 0 none), the icon's
+         colour (the device's own unless one's picked), a glow in the device's colour, and a shade */
+      {
+        const ON = '.tfIcon:is(.on[data-light],[data-light],.on[data-light] *):not(.tfSum *):not(' + AREA_ICON + ')';
+        if (s.iconOnFill != null) css += '#app#app#app#app.house ' + ON + '{background:color-mix(in srgb,var(--light-soft,var(--hc-icon)) ' + s.iconOnFill + '%,transparent)!important}';
+        if (s.iconOnInk) css += '#app#app#app#app.house ' + ON + '{color:' + s.iconOnInk + '!important;--light-ink:' + s.iconOnInk + '!important}';
+        if (s.iconOnGlow || s.iconOnShadow) {
+          const G = s.iconOnGlow, S = s.iconOnShadow / 100;
+          css += '#app#app#app#app.house ' + ON + '{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 2px rgba(0,0,0,' + f2(S * 0.5) + '),0 3px 10px rgba(0,0,0,' + f2(S * 0.6) + '),0 2px 14px color-mix(in srgb,var(--light-soft,#fff) ' + G + '%,transparent)!important}';
+        }
+      }
     }
     // the text (15 Dec: "give me text control color too"): one colour everywhere, its quieter words the same a little clear
     if (s.textColour) css += '#app#app.hcDemo,#app#app.hcDemo :where(:not(.hcStylePanel,.hcStylePanel *)){--text:' + s.textColour + '!important;--muted:color-mix(in srgb,' + s.textColour + ' 68%,transparent)!important}';
@@ -398,9 +412,10 @@ export function mountLook(root, { toast }) {
       row('Icon colour', 'Full gives each device its own colour while it’s on. Monochrome turns the icons grey. One colour lights every icon in the colour you pick.', pair(choice('iconMode', 'Icon colour', [['full', 'Full'], ['mono', 'Monochrome'], ['one', 'One colour']]), swatch('iconOne', 'Icon colour'))) +
       row('Icon stroke', 'A line round each icon.', choice('iconStroke', 'Icon stroke', [['0', 'None'], ['1', '1 px'], ['2', '2 px']])) +
       row('Icon stroke colour', 'Theme uses the cards’ stroke colour. Or a colour of your own.', pair(mode('iconStrokeColour', 'Icon stroke colour'), swatch('iconStrokeColour', 'Icon stroke colour')), ' data-look-row="iconstroke"') +
-      row('Summary icons', 'The icons in the summaries, and each area’s own icon. The icons that open more info share them until Icons you can press is changed. Theme is white.', iconKind('iconSumBg', 'infoFill', 'infoGlow', 'infoShadow', 'Summary icon', 'iconSumInk', 'infoTint')) +
+      row('Summary icons', 'The icons in the summaries, and each area’s own icon. The icons that open more info share them until Icons you can press, off is changed. Theme is white.', iconKind('iconSumBg', 'infoFill', 'infoGlow', 'infoShadow', 'Summary icon', 'iconSumInk', 'infoTint')) +
       row('Icons in cards and tiles', 'Icons that can’t be pressed, in a card or a tile: a reading’s, a row’s. Theme is the grey chip; while a device is on its own colour stays.', iconKind('iconStillBg', 'iconStillFill', 'iconStillGlow', 'iconStillShadow', 'Still icon', 'iconStillInk')) +
-      row('Icons you can press', 'The icons that turn something on or off, and those that open more info. The colour is the chip at rest; while a device is on its own colour stays.', iconKind('iconPressBg', 'iconPressFill', 'iconPressGlow', 'iconPressShadow', 'Pressable icon', 'iconPressInk')) +
+      row('Icons you can press, off', 'The icons that turn something on or off, and those that open more info, while their device is off: the chip at rest.', iconKind('iconPressBg', 'iconPressFill', 'iconPressGlow', 'iconPressShadow', 'Pressable icon', 'iconPressInk')) +
+      row('Icons you can press, on', 'While a device is on: how much of its colour fills the chip (100 as now, 0 none), the icon’s colour (the device’s own, or one you pick), a glow in its colour and a shade.', pair(named('Icon', mode('iconOnInk', 'On icon colour', 'Device') + swatch('iconOnInk', 'On icon colour')), named('Fill', range('iconOnFill', 'On icon fill')), named('Glow', range('iconOnGlow', 'On icon glow')), named('Shadow', range('iconOnShadow', 'On icon shadow')))) +
     '</div></div>' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Page</div>' +
       row('Colour', 'Monochrome turns everything grey, photos and art too.', choice('mono', 'Colour', [['false', 'Full'], ['true', 'Monochrome']])) +
@@ -501,7 +516,8 @@ export function mountLook(root, { toast }) {
     let el;
     if ((el = t.closest('.tfIcon,.activityRowIcon,.tfAreaIcon,.wbChip'))) {
       if (el.closest('.tfSum') || el.matches('.tfRoomIcon,.tfAreaIcon')) return { el, title: 'Summary icons' };
-      return { el, title: el.matches('button,[data-more],[data-sec-more],.tfRoomDev>span') ? 'Icons you can press' : 'Icons in cards and tiles' };
+      if (el.matches('.on[data-light],[data-light],.on[data-light] *')) return { el, title: 'Icons you can press, on' };
+      return { el, title: el.matches('button,[data-more],[data-sec-more],.tfRoomDev>span') ? 'Icons you can press, off' : 'Icons in cards and tiles' };
     }
     if ((el = t.closest('.primary,.hcAddBtn,.switch,.tfBar,.themeChoice,.tfSeg,.wxLayoutBtn'))) return { el, title: 'Primary colour' };
     if ((el = t.closest('.hcBtn,.hcLeCancel'))) return { el, title: 'Secondary colour' };
@@ -555,6 +571,7 @@ export function mountLook(root, { toast }) {
       primaryText: s.primaryText || '#ffffff', secondaryText: s.secondaryText || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))),
       iconSumBg: s.iconSumBg || '#ffffff', iconStillBg: s.iconStillBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')), iconPressBg: s.iconPressBg || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--hc-icon') || '#e6e6e6')),
       ...Object.fromEntries(['iconSumInk', 'iconStillInk', 'iconPressInk'].map((k) => [k, s[k] || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary')))])),
+      iconOnFill: s.iconOnFill ?? 100, iconOnGlow: s.iconOnGlow, iconOnShadow: s.iconOnShadow, iconOnInk: s.iconOnInk || '#ffffff',
       iconStillFill: s.iconStillFill ?? 100, iconPressFill: s.iconPressFill ?? 100, iconStillGlow: s.iconStillGlow, iconStillShadow: s.iconStillShadow, iconPressGlow: s.iconPressGlow, iconPressShadow: s.iconPressShadow,
       infoTint: s.infoTint ?? 50, infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
