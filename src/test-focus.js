@@ -4656,6 +4656,20 @@ export function mountTestFocus(root, { config, getHass }) {
   }
   /* Home ⇄ an area, the page's name (Matt, 15 Dec): going in, the name moves across and the back button grows out of the
      space it leaves; coming back, the back button shrinks away and the name moves back to where it was */
+  /* Home ⇄ an area's motion runs on one clock that starts once the new page has been painted (Matt, 15 Dec: "when you first
+     load it, it's a bit fast, but… the second time… a lot slower"): the first visit's drawing took up the start of it, so it
+     looked hurried. Until then each part waits on its first frame. A redraw a moment later carries a part on from the clock */
+  const swapRun = () => {
+    const run = { at: null, anims: [] };
+    requestAnimationFrame(() => requestAnimationFrame(() => { run.at = performance.now(); run.anims.forEach((a) => a.play()); run.anims = []; }));
+    return run;
+  };
+  const onClock = (an, run) => { if (!an) return an; if (run.at == null) { an.pause(); an.currentTime = 0; run.anims.push(an); } else an.currentTime = performance.now() - run.at; return an; };
+  const runLive = (run, dur) => run && (run.at == null || performance.now() - run.at < dur);
+  // the swap's timing, the same both ways (Matt, 15 Dec: "the transition back should also just be the same speed"): the name
+  // moves over 0.6 s, the back button grows or fades over 0.42 s, 0.1 s of overlap; the summaries' fade spans the lot
+  const SWAP = { move: 600, pop: 420, lap: 100, ease: 'cubic-bezier(.45,0,.2,1)', popIn: 'cubic-bezier(.2,0,0,1)', popOut: 'cubic-bezier(.4,0,.6,1)' };
+  SWAP.all = SWAP.move + SWAP.pop - SWAP.lap;
   let titleArea = null, titleShift = 0, backHtml = '', titleRun = null, titleX = {}; // titleRun: the move under way, { area, at, el }
   function easeTitle(title) {
     const name = title.querySelector('.hcTitleName') || title.querySelector('.hcTitleLine>span:first-child');
@@ -4675,24 +4689,23 @@ export function mountTestFocus(root, { config, getHass }) {
     titleWas = now; titleArea = area;
     if (!titleShift || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // one after the other (Matt, 15 Dec: coming back "needs to match that reverse"): in, the name moves across and then the
-    // back button grows; out, the back button shrinks and then the name moves back. A little overlap keeps it one motion
-    const E = 'cubic-bezier(.2,0,0,1)', MOVE = 440, POP = 300, LAP = 80, d = titleShift, ALL = MOVE + POP;
-    // the page drawn again a moment later (a phone's often is, twice in 10 ms): the new head carries on from where the move was
-    let at = 0;
-    if (moved) titleRun = { area, at: performance.now(), el: title };
-    else if (titleRun && titleRun.area === area && titleRun.el !== title && performance.now() - titleRun.at < ALL) { at = performance.now() - titleRun.at; titleRun.el = title; }
+    // back button grows; out, the back button fades away and then the name moves back. The same timing both ways (SWAP)
+    const { move: MOVE, pop: POP, lap: LAP, all: ALL } = SWAP, d = titleShift;
+    if (moved) titleRun = { area, run: swapRun(), el: title };
+    else if (titleRun && titleRun.area === area && titleRun.el !== title && runLive(titleRun.run, ALL)) titleRun.el = title;
     else return;
-    const play = (el, kf, o) => { const an = el?.animate(kf, o); if (an) an.currentTime = at; return an; };
+    const run = titleRun.run, at = run.at == null ? 0 : performance.now() - run.at;
+    const play = (el, kf, o) => onClock(el?.animate(kf, o), run);
     if (area) {
-      play(name, [{ translate: -d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E });
-      // the back button held in its place against the move, and only growing once the name is nearly there
-      play(back, [{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E });
-      play(back, [{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
-      play(name.querySelector('.hcAceToggle'), [{ opacity: 0 }, { opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
+      play(name, [{ translate: -d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: SWAP.ease });
+      // the back button held in its place against the move, and only coming in once the name is nearly there
+      play(back, [{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: SWAP.ease });
+      play(back, [{ scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: SWAP.popIn, fill: 'backwards' });
+      play(name.querySelector('.hcAceToggle'), [{ opacity: 0 }, { opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: SWAP.popIn, fill: 'backwards' });
     } else {
-      // out: a stand-in back button shrinks away where the real one was, then the name moves back from where the area's was
+      // out: a stand-in back button fades gently away where the real one was, then the name moves back left
       const line = name.parentElement, lr = line.getBoundingClientRect(), nr = name.getBoundingClientRect(), wrap = document.createElement('div'); // (measured before the move starts)
-      play(name, [{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, delay: POP - LAP, easing: E, fill: 'backwards' }); // waits where it was while the button shrinks
+      play(name, [{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, delay: POP - LAP, easing: SWAP.ease, fill: 'backwards' }); // waits where it was while the button goes
       wrap.innerHTML = backHtml;
       const ghost = wrap.firstElementChild;
       if (!ghost || at >= POP) return;
@@ -4702,7 +4715,8 @@ export function mountTestFocus(root, { config, getHass }) {
       const tr = title.getBoundingClientRect(), [bx, by] = titleX.back || [nr.left - tr.left, lr.top - tr.top + lr.height / 2 - 20];
       Object.assign(ghost.style, { position: 'absolute', left: bx - (lr.left - tr.left) + 'px', top: by - (lr.top - tr.top) + 'px', margin: '0', pointerEvents: 'none' });
       line.appendChild(ghost);
-      play(ghost, [{ scale: 1, opacity: 1 }, { scale: 0, opacity: 0 }], { duration: POP, easing: E, fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
+      const an = play(ghost, [{ scale: 1, opacity: 1 }, { scale: 0.6, opacity: 0 }], { duration: POP, easing: SWAP.popOut, fill: 'forwards' });
+      an.finished.then(() => ghost.remove(), () => ghost.remove());
     }
   }
   const areaHead = (x, order) => '<div class="settingsHeader tfAreaHead" data-tf data-k="areahead" style="order:' + order + '">' +
@@ -4800,19 +4814,18 @@ export function mountTestFocus(root, { config, getHass }) {
   /* Home ⇄ an area: the summaries are drawn again with the same things in the same place, so they don't flicker (their
      icons' colours no longer run in from nothing) and instead fade softly out and back in (Matt, 15 Dec: "just to be
      stable and just to sort of gently fade out and fade back in again with the same information") */
-  let sumsRun = null; // the fade under way, { at, el }: a redraw a moment later carries it on from where it was
+  let sumsRun = null; // the fade under way, { run, el }
   function calmSums(switched) {
-    const bar = grid?.querySelector(':scope>.tfDashBarRow'), DUR = 760;
+    const bar = grid?.querySelector(':scope>.tfDashBarRow'), DUR = SWAP.all;
     if (!bar) return;
-    let at = 0;
-    if (switched) sumsRun = { at: performance.now(), el: bar };
-    else if (sumsRun && sumsRun.el !== bar && performance.now() - sumsRun.at < DUR) { at = performance.now() - sumsRun.at; sumsRun.el = bar; }
+    if (switched) sumsRun = { run: swapRun(), el: bar };
+    else if (sumsRun && sumsRun.el !== bar && runLive(sumsRun.run, DUR)) sumsRun.el = bar;
     else return;
     bar.classList.add('hcCalm');
     requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.remove('hcCalm')));
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const an = bar.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: DUR, easing: 'cubic-bezier(.4,0,.2,1)' });
-    an.currentTime = at;
+    // out to nothing over the first half, a moment there, and back in over the rest, softly
+    onClock(bar.animate([{ opacity: 1 }, { opacity: 0, offset: 0.42 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: DUR, easing: 'cubic-bezier(.4,0,.6,1)' }), sumsRun.run);
   }
   function keepPlace(change) {
     const sc = scroller(), onScreen = (el) => { const r = el.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < window.innerHeight; };
