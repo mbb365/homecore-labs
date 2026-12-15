@@ -235,7 +235,11 @@ export function mountLook(root, { toast }) {
       // see the changes reflected in the overview page")
       (s.strokes === 'all' ? '#app#app.hcDemo.hcLook:is(:not(.tfEditing),.hcCardEditing):not(.hcLookOff) :is(' + SURFACES + ')' + SCOPE + ':not(:focus-visible),' + PV + ' :is(' + SURFACES + '):not(:focus-visible){outline:' + s.strokeWidth + 'px solid ' + rgba(line, lineA) + '!important;outline-offset:-' + s.strokeWidth + 'px!important}' +
         // not round what has no card behind it: Home's summaries and Schedule, their words on the background (Matt, 15 Dec)
-        '#app#app#app.hcDemo.tfOverview:not(.tfEditing) #homeView :is(.tfDashBarRow .tfDash-bar,.tfDash-sched){outline:none!important}' : '');
+        '#app#app#app.hcDemo.tfOverview:not(.tfEditing) #homeView :is(.tfDashBarRow .tfDash-bar,.tfDash-sched){outline:none!important}' +
+        // the Weather page's squares share one rounded box (a group): the line round the box, not round each square inside it
+        // (Matt, 15 Dec: "something funny happens to the stroke on the weather page")
+        '#app#app#app#app.hcDemo.hcLook:not(.hcLookOff) .wbGroup .wbCard{outline:none!important}' +
+        '#app#app#app#app.hcDemo.hcLook:not(.hcLookOff) .wbGroup{outline:' + s.strokeWidth + 'px solid ' + rgba(line, lineA) + '!important;outline-offset:-' + s.strokeWidth + 'px!important}' : '');
     // the cards' opacity moved: Home's cards at it too, not their own 55% on top
     if (opChanged()) style.textContent += '#app#app.hcDemo.tfOverview #homeView :is(.tfDashTiles>.tfRoomTile,.tfDash-favs,.tfDash-wx,.tfDash-energy){background-color:var(--card)!important}';
     draw();
