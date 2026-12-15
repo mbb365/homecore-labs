@@ -533,7 +533,11 @@
   #app.hcDemo .view{max-width:none}
   #app.hcDemo #settingsView{padding-inline:44px}
   /* the map too, in the frame with the cards' corners, not the whole window */
-  #app.hcDemo .hcMap{inset:var(--ha-space-6) calc(var(--hc-rail) / 2 + 44px);border-radius:var(--r-card);overflow:hidden}
+  #app.hcDemo .hcMap{inset:var(--ha-space-6) max(calc(var(--hc-rail) / 2 + 44px),calc((100vw - var(--home-lane,1336px)) / 2));border-radius:var(--r-card);overflow:hidden}
+  /* and in Home's lane (Matt, 15 Dec: the areas "all go to full width of the screen now and not just staying in that same
+     lane"): an area, or any other page, no wider than Home's cards come to (measured on Home, demo-shell.js; 1336, Home's
+     widest, until it has been), in the middle */
+  #app.hcDemo:is(.tfAreaOpen,.hcOnPage,.tfWeatherOpen) #homeView,#app.hcDemo #settingsView{max-width:calc(var(--home-lane,1336px) + 88px);margin-inline:auto;box-sizing:border-box}
 }
 /* Home's board as wide as its columns come to, so it's measured into the middle (demo-shell.js); 16 lower, as since 26 Nov
    ("move it up a bit"), and its areas and the other pages in Home's view with it */

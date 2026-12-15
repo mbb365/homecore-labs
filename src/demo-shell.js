@@ -134,6 +134,8 @@ export function mountDemoShell(root, { getHass, homecore }) {
     const left = Math.min(...items.map((el) => el.offsetLeft)), right = Math.max(...items.map((el) => el.offsetLeft + el.offsetWidth));
     const x = Math.max(0, Math.round((grid.clientWidth - (right - left)) / 2 - left));
     if (Math.abs(x - (parseFloat(app.style.getPropertyValue('--rail-x')) || 0)) > 1) app.style.setProperty('--rail-x', x + 'px');
+    // Home's lane: how wide its cards come to, which its areas and the other pages keep to (demo.css, 15 Dec)
+    app.style.setProperty('--home-lane', right - left + 'px');
   };
   addEventListener('resize', () => setTimeout(centreHome, 120));
   [300, 1200].forEach((t) => setTimeout(centreHome, t));
