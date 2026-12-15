@@ -231,7 +231,9 @@ export function mountLook(root, { toast }) {
         '#app.hcDemo.hcLook .hcLookPreview{background:' + gradBg(grad) + '}' : '') +
       // every card's own line, drawn over whatever the system gives it; edit mode's outline and a focus ring come first
       // (one card being edited shows the lines as they'll be)
-      (s.strokes === 'all' ? '#app.hcDemo.hcLook:is(:not(.tfEditing),.hcCardEditing):not(.hcLookOff) :is(' + SURFACES + ')' + SCOPE + ':not(:focus-visible),' + PV + ' :is(' + SURFACES + '):not(:focus-visible){outline:' + s.strokeWidth + 'px solid ' + rgba(line, lineA) + ';outline-offset:-' + s.strokeWidth + 'px}' : '');
+      // (important, and two #app's: Home turns its cards' outlines off, and that won over All cards; Matt, 15 Dec: "I don't
+      // see the changes reflected in the overview page")
+      (s.strokes === 'all' ? '#app#app.hcDemo.hcLook:is(:not(.tfEditing),.hcCardEditing):not(.hcLookOff) :is(' + SURFACES + ')' + SCOPE + ':not(:focus-visible),' + PV + ' :is(' + SURFACES + '):not(:focus-visible){outline:' + s.strokeWidth + 'px solid ' + rgba(line, lineA) + '!important;outline-offset:-' + s.strokeWidth + 'px!important}' : '');
     // the cards' opacity moved: Home's cards at it too, not their own 55% on top
     if (opChanged()) style.textContent += '#app#app.hcDemo.tfOverview #homeView :is(.tfDashTiles>.tfRoomTile,.tfDash-favs,.tfDash-wx,.tfDash-energy){background-color:var(--card)!important}';
     draw();
