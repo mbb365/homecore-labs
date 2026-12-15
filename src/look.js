@@ -307,16 +307,16 @@ export function mountLook(root, { toast }) {
       row('Stroke width', '', choice('strokeWidth', 'Stroke width', [['1', '1 px'], ['2', '2 px'], ['3', '3 px']]), ' data-look-row="width"') +
       row('Stroke opacity', 'At 100% the line is fully seen.', range('strokeOpacity', 'Stroke opacity')) +
     '</div></div>' +
-    // (Matt, 15 Dec: "a section about the pop-up transparency and color… either just follow the theme, or… pick the color")
-    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Pop-ups</div>' +
-      row('Pop-up colour', 'Theme follows the light or dark theme. Or a colour of your own; text turns light or dark to suit, or pick its colour.', pair(mode('popColour', 'Pop-up colour'), swatch('popColour', 'Pop-up colour'), textPick('popText', 'Text in pop-ups'))) +
-      row('Pop-up opacity', 'At 100% a pop-up is solid. Less lets the page show through, frosted.', range('popOpacity', 'Pop-up opacity')) +
-    '</div></div>' +
     // (15 Dec: "change the color of your primary and secondary buttons… The current primary color is… that light OHF blue")
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Colours</div>' +
       row('Primary colour', 'Theme is Home Assistant’s blue. It fills the main buttons, switches, sliders and what’s picked.', pair(mode('primary', 'Primary colour'), swatch('primary', 'Primary colour'), textPick('primaryText', 'Text on the primary colour'))) +
       row('Secondary colour', 'Theme is the tile colour of the other buttons, like Filters and Cancel.', pair(mode('secondary', 'Secondary colour'), swatch('secondary', 'Secondary colour'), textPick('secondaryText', 'Text on the secondary colour'))) +
       row('Text colour', 'Automatic turns the words light or dark to suit what’s under them. Or one colour for all of them.', pair(mode('textColour', 'Text colour', 'Automatic'), swatch('textColour', 'Text colour'))) +
+    '</div></div>' +
+    // (Matt, 15 Dec: "a section about the pop-up transparency and color… either just follow the theme, or… pick the color")
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Pop-ups</div>' +
+      row('Pop-up colour', 'Theme follows the light or dark theme. Or a colour of your own; text turns light or dark to suit, or pick its colour.', pair(mode('popColour', 'Pop-up colour'), swatch('popColour', 'Pop-up colour'), textPick('popText', 'Text in pop-ups'))) +
+      row('Pop-up opacity', 'At 100% a pop-up is solid. Less lets the page show through, frosted.', range('popOpacity', 'Pop-up opacity')) +
     '</div></div>' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Tiles</div>' +
       row('Background in a card', 'Tiles inside a card: Favourites, the summaries, an area card’s devices, a pop-up’s tiles. Theme leaves them clear.', pair(mode('tileInBg', 'Tile background in a card'), swatch('tileInBg', 'Tile background in a card'), textPick('tileInText', 'Text on tiles in a card'))) +
