@@ -17,7 +17,8 @@ const local = {
 const CSS = `
 :host{all:initial;position:fixed;z-index:2147483000;right:22px;bottom:22px;font-family:Geist,system-ui,sans-serif;color:#d9d9d9;--line:rgba(255,255,255,.14)}
 :host([hidden]),.panel[hidden],.chips[hidden]{display:none}
-.chips{display:flex;gap:var(--ha-space-2)}
+.chips{display:flex;gap:var(--ha-space-2);opacity:.35;transition:opacity .25s ease} /* faint until wanted (Matt, 15 Dec: "quite transparent… when not hovered over") */
+.chips:is(:hover,:focus-within){opacity:1}
 .acts{display:flex;align-items:center;gap:var(--ha-space-1)}
 .panel{box-sizing:border-box;width:calc(${PHONE.w}px * var(--s) + 44px);display:flex;flex-direction:column;align-items:center;gap:var(--ha-space-3);padding:var(--ha-space-3);border-radius:28px;background:#222;box-shadow:inset 0 0 0 .4px var(--line),0 18px 50px rgba(0,0,0,.45)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:var(--ha-space-3);width:100%}
@@ -67,7 +68,9 @@ export function mountPhoneFrame() {
   const panel = root.querySelector('.panel'), chip = root.querySelector('.chips'), frame = root.querySelector('iframe');
   root.querySelectorAll('.style').forEach((b) => b.addEventListener('click', () => dispatchEvent(new Event('hc-style-panel'))));
   // the Style panel open or shut: both Style buttons say so
-  addEventListener('hc-style-state', (ev) => { root.querySelectorAll('.style').forEach((b) => b.setAttribute('aria-expanded', String(Boolean(ev.detail)))); show(); });
+  addEventListener('hc-style-state', (ev) => { styling = Boolean(ev.detail); root.querySelectorAll('.style').forEach((b) => b.setAttribute('aria-expanded', String(styling))); show(); });
+  // Show phone while styling: the Style panel closes, so the phone can be seen
+  root.querySelector('.chip.show').addEventListener('click', () => { if (styling) dispatchEvent(new Event('hc-style-panel')); });
 
   // as big as the window allows: never past 62%, small enough to leave the panel's QR and title room
   const fit = () => {
@@ -76,17 +79,16 @@ export function mountPhoneFrame() {
   };
   const wide = matchMedia('(min-width: ' + ROOM + 'px)'); // follows the screen's width however it changes
   let open = local.get() !== 'hidden';
-  let editing = false;
+  let editing = false, styling = false; // (styling: the Style panel's open; the phone tucks away into its buttons meanwhile)
   const show = () => {
     const room = wide.matches;
     host.hidden = !room || editing;
-    panel.hidden = !open;
-    chip.hidden = open;
+    panel.hidden = !open || styling;
+    chip.hidden = open && !styling;
     if (open && room && !frame.src) frame.src = frameSrc; // the phone's copy starts only once it shows
     fit();
-    // the Style panel open while the phone's away: Style and Show phone step out to its left, not over it (Matt, 15 Dec)
-    const sp = document.querySelector('homecore-app')?.shadowRoot?.querySelector('.hcStylePanel');
-    host.style.right = !open && sp && !sp.hidden ? Math.round(innerWidth - sp.getBoundingClientRect().left + 16) + 'px' : '';
+    // (the buttons stay in the corner, under the Style panel, which leaves room for them: nothing moves toward the page's middle,
+    // Matt, 15 Dec: "they're at the moment pushing the content out to the side")
     dispatchEvent(new Event('hc-phone-moved')); // the Style panel sits beside it
   };
   root.querySelector('.hide').addEventListener('click', () => { open = false; local.set('hidden'); show(); });

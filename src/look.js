@@ -511,10 +511,12 @@ export function mountLook(root, { toast }) {
     return out;
   };
   const PANEL_KEY = 'hc-style-panel';
+  // at the window's right edge always (the phone tucks away while it's open), its foot clear of the Style and Show phone
+  // buttons in the corner (Matt, 15 Dec: the phone and its buttons were pushing it, and them, toward the page's middle)
   const place = () => {
-    // left of the phone while it's out, else 22 in from the right
-    const ph = document.querySelector('homecore-phone'), r = ph && !ph.hidden ? ph.shadowRoot?.querySelector('.panel:not([hidden])')?.getBoundingClientRect() : null;
-    panel.style.right = (r && r.width ? Math.round(innerWidth - r.left + 16) : 22) + 'px';
+    const ph = document.querySelector('homecore-phone');
+    panel.style.right = '22px';
+    panel.style.bottom = ph && !ph.hidden ? '78px' : '22px';
   };
   const openPanel = (on) => {
     if (!list) return;
