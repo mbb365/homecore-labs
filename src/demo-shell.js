@@ -104,13 +104,13 @@ export function mountDemoShell(root, { getHass, homecore }) {
   const hideTip = () => { clearTimeout(tipTimer); if (!tip.hidden) tipGone = performance.now(); tip.hidden = true; };
   const rail = shell.querySelector('.hcRail');
   /* Home's side menu (Matt, 26 Nov): hidden, a faint glossy blue bar down the left in its place; going towards it brings the
-     menu back, and leaving it, it fades away again 4 s later. Home's cards sit 80 further left and 40 lower while it's
-     hidden, and slide back as it comes out */
+     menu back, and leaving it, it fades away again 2 s later (15 Dec; was 4). Home's cards stay in the middle of the
+     window throughout (15 Dec: they used to slide right as it came out) */
   shell.insertAdjacentHTML('beforeend', '<div class="hcRailZone" aria-hidden="true"></div><div class="hcRailHint" aria-hidden="true"></div>');
   const railZone = shell.querySelector('.hcRailZone');
   let railTimer = 0;
   const railOpen = () => { clearTimeout(railTimer); app.classList.add('hcRailOpen'); };
-  const railLater = () => { clearTimeout(railTimer); railTimer = setTimeout(() => { if (!rail.matches(':hover,:focus-within') && !railZone.matches(':hover')) app.classList.remove('hcRailOpen'); }, 4000); };
+  const railLater = () => { clearTimeout(railTimer); railTimer = setTimeout(() => { if (!rail.matches(':hover,:focus-within') && !railZone.matches(':hover')) app.classList.remove('hcRailOpen'); }, 2000); }; // a couple of seconds (Matt, 15 Dec; was 4)
   [railZone, rail].forEach((el) => { el.addEventListener('pointerenter', railOpen); el.addEventListener('pointerleave', railLater); });
   rail.addEventListener('focusin', railOpen);
   rail.addEventListener('focusout', railLater);
@@ -132,7 +132,9 @@ export function mountDemoShell(root, { getHass, homecore }) {
     const items = [...hv.querySelectorAll('.tfBoardItem:not(.tfBoardHidden):not(.tfDashTitle), .hcAreaHome .grid>:not(.tfDashTitle)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
     if (!items.length) return;
     const left = Math.min(...items.map((r) => r.left)) - now, right = Math.max(...items.map((r) => r.right)) - now;
-    const x = Math.round((innerWidth - (right - left)) / 2 - left);
+    // never under the menu, which now comes out over the page instead of pushing it (15 Dec)
+    const rw = parseFloat(getComputedStyle(app).getPropertyValue('--hc-rail')) || 80;
+    const x = Math.round(Math.max((innerWidth - (right - left)) / 2, rw) - left);
     if (Math.abs(x - (parseFloat(app.style.getPropertyValue('--rail-x')) || 0)) > 1) app.style.setProperty('--rail-x', x + 'px');
   };
   addEventListener('resize', () => setTimeout(centreHome, 120));

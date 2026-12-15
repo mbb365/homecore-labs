@@ -2681,6 +2681,12 @@ export function mountTestFocus(root, { config, getHass }) {
       let h = th;
       // and Schedule as tall as its events need (Matt, 26 Nov: "I shouldn't have to be scrolling… They should just be the size that they should be")
       if (phone || it.key === 'favs' || it.key === 'sched') { Object.assign(it.el.style, { width: tw + 'px', height: '' }); h = it.el.offsetHeight; }
+      /* Favourites lines up with the areas beside it (Matt, 15 Dec: "the same height as the living room cards"): two rows of
+         favourites are a small area's height (136), three a medium's (212) and so on, in the areas' own rows of 76 */
+      if (!phone && it.key === 'favs' && (it.el.querySelector(':scope>.activityRows')?.children.length || 0) > 2) {
+        const unit = (AREA_SIZES.s.h + gap) / AREA_SIZES.s.rows;
+        h = Math.max(2, Math.ceil((h + gap - 2) / unit)) * unit - gap;
+      }
       if (side) { put(it, { x: 0, y: colB, w: tw, h }); colB += h + gap; return; }
       put(it, { x, y: top, w: tw, h });
       x += tw + gap; rowH = Math.max(rowH, h);

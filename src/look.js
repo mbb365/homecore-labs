@@ -8,13 +8,16 @@
 import { pixelIcons } from './pixel-icons.js';
 
 const KEY = 'homecore-demo-look', IMG_KEY = 'homecore-demo-look-image';
-const BLANK = { card: null, opacity: 100, bg: 'dynamic', gradient: 'dawn', bgColour: null, stroke: null, strokeOpacity: null, imgLum: null,
+const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient: 'dawn', bgColour: null, stroke: null, strokeOpacity: null, imgLum: null,
   strokes: 'system', strokeWidth: 1, mono: false, icons: 'standard', iconMono: false, corners: 'round', dashOnly: false };
 // a setting saved before 11 Nov: transparency, turned round; and before 26 Nov the theme's background was the start, now
 // the dynamic one is (Matt, 26 Nov: "by default make the background… dynamic… to the person's time zone")
 const migrate = (v) => {
   if (v.strokeClear != null && v.strokeOpacity == null) v.strokeOpacity = 100 - v.strokeClear; delete v.strokeClear;
   if (!v.dyn26) { if (!v.bg || v.bg === 'theme') v.bg = 'dynamic'; v.dyn26 = true; }
+  // since 15 Dec the background follows the theme unless Override the theme is on: kept on for a gradient, colour or
+  // image picked before then, off for the start (Dynamic) and the theme's own
+  if (v.bgOver == null) v.bgOver = !['dynamic', 'theme'].includes(v.bg);
   return v;
 };
 /* soft gradient backgrounds (no grain since 4 Dec, Matt: "remove the grain"; first asked for 26 Nov: "a couple of very soft gradients themed backgrounds
@@ -26,6 +29,9 @@ const GRADS = {
   dusk: { name: 'Dusk', c: ['#e0b3a0', '#a596b8', '#6c7593'], g: '#ae9fae', light: true },
   night: { name: 'Night', c: ['#2d3556', '#3f3556', '#141a2b'], g: '#252a3e', light: true },
 };
+/* following the theme (Matt, 15 Dec: "when you change the dark light dynamic theme, it changes the background too"): a light
+   theme has the day's sky (dawn or dusk at those hours), a dark one the night's (dusk at dusk) */
+const themeGrad = (light) => { const g = dynGrad(); return light ? (g === 'night' ? 'day' : g) : (g === 'dusk' ? 'dusk' : 'night'); };
 const dynGrad = () => { const h = new Date().getHours(); return h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 21 ? 'dusk' : 'night'; };
 const gradBg = (k) => { const { c, g } = GRADS[k]; return 'radial-gradient(120% 90% at 8% 0%,' + c[0] + ',transparent 62%),radial-gradient(110% 90% at 100% 18%,' + c[1] + ',transparent 60%),radial-gradient(120% 100% at 45% 110%,' + c[2] + ',transparent 66%),' + g; };
 const INK = { dark: ['#26221e', '#6a625a'], light: ['#d9d9d9', '#969696'] };
@@ -68,8 +74,10 @@ export function mountLook(root, { toast }) {
   img = read(IMG_KEY, null);
   if (s.bg === 'image' && !img) s.bg = 'theme';
   // a page held to one theme (?theme=dark: the On icons lab's phone) has that theme's own background, not a sky or photo
-  if (new URLSearchParams(location.search).has('theme')) s.bg = 'theme';
-  const gradOf = () => (s.bg === 'dynamic' ? dynGrad() : s.bg === 'gradient' ? (GRADS[s.gradient] ? s.gradient : 'dawn') : null);
+  if (new URLSearchParams(location.search).has('theme')) Object.assign(s, { bgOver: true, bg: 'theme' });
+  // the background in use: the one picked with Override the theme on, else the theme's sky
+  const bgOf = () => (s.bgOver ? s.bg : 'follow');
+  const gradOf = () => { const b = bgOf(); return b === 'follow' ? themeGrad(app.classList.contains('light')) : b === 'dynamic' ? dynGrad() : b === 'gradient' ? (GRADS[s.gradient] ? s.gradient : 'dawn') : null; };
   const style = document.createElement('style');
   root.appendChild(style);
 
@@ -78,24 +86,24 @@ export function mountLook(root, { toast }) {
     const cs = getComputedStyle(app);
     return { card: parseColour(cs.getPropertyValue('--color-bg-card')), ground: parseColour(cs.getPropertyValue('--color-bg-ground')), line: parseColour(cs.getPropertyValue('--color-line')) };
   };
-  const changed = () => s.card || s.opacity < 100 || s.bg !== 'theme' || s.stroke || s.strokeOpacity != null || s.strokes === 'all';
+  const changed = () => s.card || s.opacity < 100 || bgOf() !== 'theme' || s.stroke || s.strokeOpacity != null || s.strokes === 'all';
 
   function apply() {
-    const t = theme(), on = changed();
+    const t = theme(), on = changed(), bg = bgOf();
     app.classList.toggle('hcLook', Boolean(on));
     style2();
     if (!on) { style.textContent = ''; app.classList.remove('hcGroundDark'); draw(); return; }
     const card = s.card ? hexRgb(s.card) : t.card.slice(0, 3), a = s.opacity / 100;
-    const grad = gradOf(), ground = grad ? hexRgb(GRADS[grad].g) : s.bg === 'colour' && s.bgColour ? hexRgb(s.bgColour) : t.ground.slice(0, 3);
-    const groundLum = s.bg === 'image' && s.imgLum != null ? s.imgLum : lum(ground);
+    const grad = gradOf(), ground = grad ? hexRgb(GRADS[grad].g) : bg === 'colour' && s.bgColour ? hexRgb(s.bgColour) : t.ground.slice(0, 3);
+    const groundLum = bg === 'image' && s.imgLum != null ? s.imgLum : lum(ground);
     app.classList.toggle('hcGroundDark', groundLum < 0.1); // a dark ground: the menu's icons and the page's words lighter (27 Nov)
     // what the card looks like over the background, for its text
-    const seen = s.bg === 'image' && s.imgLum != null ? lum(card) * a + s.imgLum * (1 - a) : lum(mix(ground, card, a));
+    const seen = bg === 'image' && s.imgLum != null ? lum(card) * a + s.imgLum * (1 - a) : lum(mix(ground, card, a));
     // the page's own words white at dusk and at night (Matt, 26 Nov: "at a time like this… in-between… white text")
     const [text, muted] = inkFor(seen), [pageText, pageMuted] = grad && GRADS[grad].light ? ['#ffffff', 'rgba(255,255,255,.78)'] : inkFor(groundLum);
     const tile = mix(card, hexRgb(text), 0.07);
     // tiles on the page itself (a page's search and buttons): from the background, or see-through over an image
-    const pageTile = s.bg === 'image' ? (pageText === INK.dark[0] ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.35)') : rgbHex(mix(ground, hexRgb(pageText), 0.07));
+    const pageTile = bg === 'image' ? (pageText === INK.dark[0] ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.35)') : rgbHex(mix(ground, hexRgb(pageText), 0.07));
     const line = s.stroke ? hexRgb(s.stroke) : t.line.slice(0, 3), lineA = s.strokeOpacity != null ? s.strokeOpacity / 100 : t.line[3];
     const rgba = (c, al) => 'rgba(' + c.map(Math.round).join(',') + ',' + +al.toFixed(3) + ')';
     // the look's rules hold on every page, or (Dashboards only) on the house page and area pages; the preview always
@@ -103,19 +111,19 @@ export function mountLook(root, { toast }) {
     const both = (sel) => ON + ' ' + sel + SCOPE + ',' + PV + ' ' + sel;
     style.textContent =
       ON + '{--card:' + rgba(card, a) + ';--group-bg:' + rgba(card, a) + ';--line:' + rgba(line, lineA) + ';--lineb:' + rgba(line, lineA) + ';' +
-        (s.bg !== 'theme' ? '--bg:' + rgbHex(ground) + ';--page:' + rgbHex(ground) + ';--text:' + pageText + ';--muted:' + pageMuted + ';--tile:' + pageTile + ';color:var(--text);' : '') + '}' +
-      (s.bg === 'image' && img ? ON + ' .shell{background-image:url("' + img + '");background-size:cover;background-position:center;background-attachment:fixed}' +
+        (bg !== 'theme' ? '--bg:' + rgbHex(ground) + ';--page:' + rgbHex(ground) + ';--text:' + pageText + ';--muted:' + pageMuted + ';--tile:' + pageTile + ';color:var(--text);' : '') + '}' +
+      (bg === 'image' && img ? ON + ' .shell{background-image:url("' + img + '");background-size:cover;background-position:center;background-attachment:fixed}' +
         ON + ' .hcRail{background:transparent;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}' : '') +
       both(':is(' + SURFACES + ')') + '{--text:' + text + ';--muted:' + muted + ';--tile:' + rgba(tile, Math.max(a, 0.6)) + ';color:var(--text)}' +
-      ON + ' :is(' + ON_PAGE + '){--text:' + pageText + ';--muted:' + pageMuted + (s.bg !== 'theme' ? ';--tile:' + pageTile : '') + ';color:var(--text)}' +
+      ON + ' :is(' + ON_PAGE + '){--text:' + pageText + ';--muted:' + pageMuted + (bg !== 'theme' ? ';--tile:' + pageTile : '') + ';color:var(--text)}' +
       // frosted while there's any card at all; at 0% it's clear
       (a < 1 && a > 0 ? both(':is(' + SURFACES + ')') + '{-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}' : '') +
       // the settings page: the theme's card, line and text; the preview: the look again
       '#app.hcDemo.hcLook #settingsView{--card:var(--color-bg-card);--group-bg:var(--color-bg-card);--line:var(--color-line);--lineb:var(--color-line)}' +
       '#app.hcDemo.hcLook #settingsView :is(.toggleList,.integrationList,.helpSteps){--text:var(--color-text-primary);--muted:var(--color-text-muted);--tile:var(--color-bg-tile);color:var(--text)}' +
       '#app.hcDemo.hcLook #settingsView .hcLookPreview{--card:' + rgba(card, a) + ';--group-bg:' + rgba(card, a) + ';--line:' + rgba(line, lineA) + ';--lineb:' + rgba(line, lineA) +
-        (s.bg !== 'theme' ? ';--bg:' + rgbHex(ground) + ';--page:' + rgbHex(ground) : '') + '}' +
-      (s.bg === 'image' && img ? '#app.hcDemo.hcLook .hcLookPreview{background-image:url("' + img + '");background-size:cover;background-position:center;background-attachment:fixed}' : '') +
+        (bg !== 'theme' ? ';--bg:' + rgbHex(ground) + ';--page:' + rgbHex(ground) : '') + '}' +
+      (bg === 'image' && img ? '#app.hcDemo.hcLook .hcLookPreview{background-image:url("' + img + '");background-size:cover;background-position:center;background-attachment:fixed}' : '') +
       // a gradient: the page's, under its own sky on the Weather page, and the preview's
       (grad ? ON + ':not(.tfWeatherOpen) .shell{background:' + gradBg(grad) + ';background-attachment:fixed}' + ON + ' .hcRail{background:transparent}' +
         '#app.hcDemo.hcLook .hcLookPreview{background:' + gradBg(grad) + '}' : '') +
@@ -170,6 +178,7 @@ export function mountLook(root, { toast }) {
     look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview" inert></div><div class="hcLookControls">' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards and background</div>' +
       row('Cards', 'Their colour, and how much of the background shows through. Text turns light or dark to suit.', pair(swatch('card', 'Card colour'), range('opacity', 'Card opacity'))) +
+      row('Override the theme', 'Off, the background follows the theme: the day’s sky when it’s light, the night’s when it’s dark. Picking a background below turns it on.', '<button class="switch" type="button" role="switch" data-look-switch="bgOver" aria-label="Override the theme"></button>') +
       row('Background', 'Dynamic follows the time of day where you are. Or a gradient, a colour, or a photo or picture of your own, kept in this browser.', pair('<div class="themeChoice" role="group" aria-label="Background">' + [['dynamic', 'Dynamic'], ['gradient', 'Gradient'], ['theme', 'Theme'], ['colour', 'Colour'], ['image', 'Image']].map(([v, t]) => '<button class="wxLayoutBtn" type="button" data-look-bg="' + v + '">' + t + '</button>').join('') + '</div>',
         '<span class="hcLookGrads" data-look-show="gradient">' + Object.entries(GRADS).map(([k, x]) => '<button class="hcLookGrad" type="button" data-look-grad="' + k + '" aria-label="' + x.name + '" title="' + x.name + '" style="background:' + gradBg(k).replace(/"/g, '&quot;') + '"></button>').join('') + '</span>',
         '<span data-look-show="colour">' + swatch('bgColour', 'Background colour') + '</span>',
@@ -196,11 +205,11 @@ export function mountLook(root, { toast }) {
     list.querySelectorAll('[data-look]').forEach((el) => { if (root.activeElement !== el) el.value = val[el.dataset.look]; });
     list.querySelectorAll('[data-look-bar]').forEach((el) => { const v = val[el.dataset.lookBar]; el.querySelector('i').style.width = v + '%'; el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', v + '%'); });
     list.querySelectorAll('[data-look-value]').forEach((el) => { el.textContent = val[el.dataset.lookValue] + '%'; });
-    list.querySelectorAll('[data-look-bg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lookBg === s.bg)));
+    list.querySelectorAll('[data-look-bg]').forEach((b) => b.setAttribute('aria-pressed', String(s.bgOver && b.dataset.lookBg === s.bg)));
     CHOICES.forEach((k) => list.querySelectorAll('[data-look-pick-' + k.toLowerCase() + ']').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-look-pick-' + k.toLowerCase()) === String(s[k])))));
     list.querySelector('[data-look-row="width"]').hidden = s.strokes !== 'all';
     list.querySelectorAll('[data-look-switch]').forEach((b) => { const on = Boolean(s[b.dataset.lookSwitch]); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
-    list.querySelectorAll('[data-look-show]').forEach((el) => { el.hidden = el.dataset.lookShow !== s.bg; });
+    list.querySelectorAll('[data-look-show]').forEach((el) => { el.hidden = !s.bgOver || el.dataset.lookShow !== s.bg; });
     list.querySelectorAll('[data-look-grad]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lookGrad === (GRADS[s.gradient] ? s.gradient : 'dawn'))));
     list.querySelector('[data-look-pick]').textContent = img ? 'Change image' : 'Choose image';
   }
@@ -209,7 +218,7 @@ export function mountLook(root, { toast }) {
       const k = ev.target.dataset.look;
       if (!k) return;
       s[k] = ev.target.value;
-      if (k === 'bgColour') s.bg = 'colour';
+      if (k === 'bgColour') Object.assign(s, { bg: 'colour', bgOver: true });
       save();
     });
     // the sliders: dragged anywhere along them, or the arrow keys (Shift for tens), Home and End
@@ -240,13 +249,13 @@ export function mountLook(root, { toast }) {
     list.addEventListener('click', (ev) => {
       const bg = ev.target.closest('[data-look-bg]');
       if (bg) {
-        s.bg = bg.dataset.lookBg;
-        if (s.bg === 'image' && !img) { file.click(); s.bg = 'theme'; }
+        if (bg.dataset.lookBg === 'image' && !img) { file.click(); save(); return; } // on once the picture's in
+        Object.assign(s, { bg: bg.dataset.lookBg, bgOver: true }); // editing the background overrides the theme
         save();
         return;
       }
       const gr = ev.target.closest('[data-look-grad]');
-      if (gr) { s.gradient = gr.dataset.lookGrad; s.bg = 'gradient'; save(); return; }
+      if (gr) { Object.assign(s, { gradient: gr.dataset.lookGrad, bg: 'gradient', bgOver: true }); save(); return; }
       if (ev.target.closest('[data-look-pick]')) { file.click(); return; }
       const sw = ev.target.closest('[data-look-switch]');
       if (sw) { s[sw.dataset.lookSwitch] = !s[sw.dataset.lookSwitch]; save(); return; }
@@ -278,7 +287,7 @@ export function mountLook(root, { toast }) {
         URL.revokeObjectURL(url);
         img = c.toDataURL('image/jpeg', 0.85);
         s.imgLum = sum / (px.length / 4);
-        s.bg = 'image';
+        Object.assign(s, { bg: 'image', bgOver: true });
         if (!write(IMG_KEY, img)) toast('The image is too big to keep, so it lasts until you leave');
         save();
       };
@@ -326,6 +335,6 @@ export function mountLook(root, { toast }) {
   });
   // Dynamic: the time of day moves on
   let gradWas = gradOf();
-  setInterval(() => { const g = gradOf(); if (s.bg === 'dynamic' && g !== gradWas) { gradWas = g; apply(); } }, 60000);
+  setInterval(() => { const g = gradOf(); if (['dynamic', 'follow'].includes(bgOf()) && g !== gradWas) { gradWas = g; apply(); } }, 60000);
   apply();
 }
