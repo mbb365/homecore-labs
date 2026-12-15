@@ -273,7 +273,13 @@ export function mountLook(root, { toast }) {
   if (look) {
     // each setting's own Reset, beside its name while it's changed (Matt, 15 Dec: "add a reset to each of the things you can change")
     const reset = (title) => (RESETS[title] ? '<button class="pill hcRowReset" type="button" data-look-reset-keys="' + RESETS[title].join(',') + '" aria-label="Reset ' + title + '" hidden>Reset</button>' : '');
-    const row = (title, status, control, attr = '') => '<div class="toggleRow"' + attr + '><div><span class="hcRowHead"><strong>' + title + '</strong>' + reset(title) + '</span>' + (status ? '<div class="status">' + status + '</div>' : '') + '</div>' + control + '</div>';
+    /* what a setting does sits behind an (i) beside its name, not under it (Matt, 15 Dec: "remove the descriptive text. And
+       place it under a… icon like we have in the other fields"): Labs' own (i) and its popover (test-focus.js opens any
+       button with data-info-text) */
+    const INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></svg>';
+    const attrText = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const info = (title, status) => (status ? '<button class="hcInfoBtn" type="button" aria-expanded="false" aria-label="About ' + attrText(title) + '" data-info-title="' + attrText(title) + '" data-info-text="' + attrText(status) + '">' + INFO + '</button>' : '');
+    const row = (title, status, control, attr = '') => '<div class="toggleRow"' + attr + '><div><span class="hcRowHead"><strong>' + title + '</strong>' + info(title, status) + reset(title) + '</span></div>' + control + '</div>';
     const swatch = (k, label) => '<label class="hcSwatch"><input type="color" data-look="' + k + '" aria-label="' + label + '"></label>';
     const choice = (k, label, opts) => '<div class="themeChoice" role="group" aria-label="' + label + '">' + opts.map(([v, t]) => '<button class="wxLayoutBtn" type="button" data-look-pick-' + k.toLowerCase() + '="' + v + '">' + t + '</button>').join('') + '</div>';
     // HomeCore's slider (the light tile's bar, Matt, 11 Nov), its value on the left

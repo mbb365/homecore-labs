@@ -534,7 +534,9 @@
 }
 .hcLookGrads{display:flex;align-items:center;gap:8px}
 /* a Style row's name with its own Reset beside it (15 Dec) */
-.hcRowHead{display:flex;align-items:baseline;gap:var(--ha-space-3)}
+.hcRowHead{display:flex;align-items:center;gap:var(--ha-space-2)}
+.hcRowHead .hcInfoBtn{margin:-6px 0} /* (its 28 doesn't make the row taller) */
+.hcRowHead .hcRowReset{margin-left:var(--ha-space-1)}
 #app .hcRowReset{min-height:0;padding:0;font:500 13px/1 var(--font);color:var(--muted)}
 #app .hcRowReset[hidden]{display:none}
 /* Style → Share: the box values are pasted into (15 Dec) */
