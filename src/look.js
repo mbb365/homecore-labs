@@ -8,13 +8,13 @@
 import { pixelIcons } from './pixel-icons.js';
 
 const KEY = 'homecore-demo-look', IMG_KEY = 'homecore-demo-look-image';
-const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient: 'dawn', bgColour: null, stroke: null, strokeOpacity: null, imgLum: null,
+const BLANK = { card: null, opacity: 55, bgOver: false, bg: 'dynamic', gradient: 'dawn', bgColour: null, stroke: null, strokeOpacity: null, imgLum: null,
   strokes: 'system', strokeWidth: 1, mono: false, icons: 'standard', iconMono: false, corners: 'round', dashOnly: false,
   // (15 Dec) pop-ups: their colour (null: the theme's) and opacity; the primary and secondary colours (null: the theme's);
   // the icons Full, Monochrome or One colour (iconOne), and a line round each (0, 1 or 2)
   popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0, iconStrokeColour: null,
   // (15 Dec) the summaries' and info icons' chip: its white fill, glow and shadow (0–100); the text colour (null: automatic)
-  infoFill: 55, infoGlow: 70, infoShadow: 10, textColour: null,
+  infoFill: 17, infoGlow: 70, infoShadow: 10, // (fill 55 to 17: 70% less white, Matt, 15 Dec) textColour: null,
   // (15 Dec) tiles in a card and tiles on their own: a background (null: as now) and a line round them (0, 1 or 2; its colour null: the theme's line)
   tileInBg: null, tileInStroke: 0, tileInStrokeColour: null, tileOutBg: null, tileOutStroke: 0, tileOutStrokeColour: null,
   // (15 Dec) the words on each thing whose colour can be picked (null: automatic, light or dark to suit what's under them)
@@ -36,6 +36,9 @@ const migrate = (v) => {
   // since 15 Dec the background follows the theme unless Override the theme is on: kept on for a gradient, colour or
   // image picked before then, off for the start (Dynamic) and the theme's own
   if (v.bgOver == null) v.bgOver = !['dynamic', 'theme'].includes(v.bg);
+  // since 15 Dec the cards' opacity starts at what Home draws them at, 55% (Matt: "this… should be showing as 80% or whatever
+  // it is now… so we can actually put it up to 100% fully"); the old start, 100, meant untouched
+  if (!v.op15) { if (v.opacity == null || v.opacity === 100) v.opacity = 55; v.op15 = true; }
   if (!['full', 'mono', 'one'].includes(v.iconMode)) v.iconMode = v.iconMono ? 'mono' : 'full';
   v.iconMono = v.iconMode === 'mono';
   return v;
@@ -182,14 +185,16 @@ export function mountLook(root, { toast }) {
     const cs = getComputedStyle(app);
     return { card: parseColour(cs.getPropertyValue('--color-bg-card')), ground: parseColour(cs.getPropertyValue('--color-bg-ground')), line: parseColour(cs.getPropertyValue('--color-line')), tile: parseColour(cs.getPropertyValue('--color-bg-tile') || cs.getPropertyValue('--color-bg-card')) };
   };
-  const changed = () => s.card || s.opacity < 100 || bgOf() !== 'theme' || s.stroke || s.strokeOpacity != null || s.strokes === 'all';
+  const opChanged = () => s.opacity !== BLANK.opacity;
+  const changed = () => s.card || opChanged() || bgOf() !== 'theme' || s.stroke || s.strokeOpacity != null || s.strokes === 'all';
 
   function apply() {
     const t = theme(), on = changed(), bg = bgOf();
     app.classList.toggle('hcLook', Boolean(on));
     style2();
     if (!on) { style.textContent = ''; app.classList.remove('hcGroundDark'); extras(t, t.ground.slice(0, 3)); draw(); return; }
-    const card = s.card ? hexRgb(s.card) : t.card.slice(0, 3), a = s.opacity / 100;
+    // (at the start, 55, the cards are as designed: solid in the card colour, Home's drawn at 55%; moved, every card at that)
+    const card = s.card ? hexRgb(s.card) : t.card.slice(0, 3), a = opChanged() ? s.opacity / 100 : 1;
     const grad = gradOf(), ground = grad ? hexRgb(GRADS[grad].g) : bg === 'colour' && s.bgColour ? hexRgb(s.bgColour) : t.ground.slice(0, 3);
     const groundLum = bg === 'image' && s.imgLum != null ? s.imgLum : lum(ground);
     extras(t, ground);
@@ -227,6 +232,8 @@ export function mountLook(root, { toast }) {
       // every card's own line, drawn over whatever the system gives it; edit mode's outline and a focus ring come first
       // (one card being edited shows the lines as they'll be)
       (s.strokes === 'all' ? '#app.hcDemo.hcLook:is(:not(.tfEditing),.hcCardEditing):not(.hcLookOff) :is(' + SURFACES + ')' + SCOPE + ':not(:focus-visible),' + PV + ' :is(' + SURFACES + '):not(:focus-visible){outline:' + s.strokeWidth + 'px solid ' + rgba(line, lineA) + ';outline-offset:-' + s.strokeWidth + 'px}' : '');
+    // the cards' opacity moved: Home's cards at it too, not their own 55% on top
+    if (opChanged()) style.textContent += '#app#app.hcDemo.tfOverview #homeView :is(.tfDashTiles>.tfRoomTile,.tfDash-favs,.tfDash-wx,.tfDash-energy){background-color:var(--card)!important}';
     draw();
   }
   // Style: grey all over (the whole page, photos and art too), square corners and pixel icons
@@ -339,7 +346,7 @@ export function mountLook(root, { toast }) {
   panel.className = 'hcStylePanel';
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Style');
-  panel.innerHTML = '<div class="hcSpHead"><h2 class="hcSpTitle">Style</h2><button class="tfBack" type="button" data-sp-close aria-label="Close Style"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18"/><path d="M18 6L6 18"/></svg></button></div><div class="hcSpBody"></div>';
+  panel.innerHTML = '<div class="hcSpHead"><h2 class="hcSpTitle">Style</h2><button class="pill hcSpReset" type="button" data-sp-reset>Reset</button><button class="tfBack" type="button" data-sp-close aria-label="Close Style"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18"/><path d="M18 6L6 18"/></svg></button></div><div class="hcSpBody"></div>';
   app.appendChild(panel);
   const moved = document.createElement('div');
   moved.className = 'hcLookMoved';
@@ -347,11 +354,22 @@ export function mountLook(root, { toast }) {
   // the settings page's rules for these controls, pointed at the panel too (copied once, the first time it opens)
   let panelCss = null;
   const own = new Set([style, extra]);
-  const scopeRules = (rules) => [...rules].map((r) => {
-    if (r instanceof CSSStyleRule) return /#settingsView|#housePane/.test(r.selectorText) ? r.selectorText.replace(/#settingsView|#housePane/g, '.hcStylePanel') + '{' + r.style.cssText + '}' : '';
-    if (r instanceof CSSMediaRule) { const inner = scopeRules(r.cssRules); return inner ? '@media ' + r.conditionText + '{' + inner + '}' : ''; }
-    return '';
-  }).join('');
+  // from the style sheets' own text (the browser's copy of a rule drops a font: that uses a var()): each rule that names the
+  // settings page, its @media round it kept, the page's name swapped for the panel's
+  const scopeRules = (text) => {
+    let out = '', i = 0;
+    while (i < text.length) {
+      const open = text.indexOf('{', i);
+      if (open < 0) break;
+      let depth = 1, j = open + 1;
+      while (j < text.length && depth) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
+      const pre = text.slice(i, open).trim(), body = text.slice(open + 1, j - 1);
+      if (pre.startsWith('@media')) { const inner = scopeRules(body); if (inner) out += pre + '{' + inner + '}'; }
+      else if (!pre.startsWith('@') && /#settingsView|#housePane/.test(pre)) out += pre.replace(/#settingsView|#housePane/g, '.hcStylePanel') + '{' + body + '}';
+      i = j;
+    }
+    return out;
+  };
   const PANEL_KEY = 'hc-style-panel';
   const place = () => {
     // left of the phone while it's out, else 22 in from the right
@@ -362,7 +380,7 @@ export function mountLook(root, { toast }) {
     if (!list) return;
     if (on && !panelCss) {
       panelCss = document.createElement('style');
-      panelCss.textContent = [...root.styleSheets].filter((sh) => !own.has(sh.ownerNode)).map((sh) => { try { return scopeRules(sh.cssRules); } catch (_e) { return ''; } }).join('\n');
+      panelCss.textContent = [...root.querySelectorAll('style')].filter((el) => !own.has(el)).map((el) => scopeRules(el.textContent.replace(/\/\*[\s\S]*?\*\//g, ''))).join('\n');
       root.appendChild(panelCss);
     }
     if (on) { list.before(moved); panel.querySelector('.hcSpBody').appendChild(list); place(); }
@@ -373,7 +391,11 @@ export function mountLook(root, { toast }) {
     write(PANEL_KEY, on ? 'open' : null);
     draw();
   };
-  panel.addEventListener('click', (ev) => { if (ev.target.closest('[data-sp-close]')) openPanel(false); });
+  panel.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-sp-close]')) openPanel(false);
+    // everything back to the theme, as Back to the theme does (15 Dec: "a reset button should live up there as well")
+    if (ev.target.closest('[data-sp-reset]')) list?.querySelector('[data-look-reset]')?.click();
+  });
   moved.addEventListener('click', (ev) => { if (ev.target.closest('[data-sp-close]')) openPanel(false); });
   panel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') openPanel(false); });
   addEventListener('hc-style-panel', () => { if (!framed) openPanel(panel.hidden); });

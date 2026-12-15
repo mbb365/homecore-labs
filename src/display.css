@@ -982,7 +982,7 @@ button.tfAreaIcon{cursor:pointer}
 /* the summaries' icons on a soft white chip, a lit top edge and a white glow, brighter than the grey sheen they had (Matt,
    15 Dec: "change the soft faded gray background… to be a white shadow instead… a bit more brighter"); in dark mode the same,
    quieter */
-#app.house.tfOverview:is(.tfDash,.hcAreaHome) #homeView .tfSum:not([data-summary="alerts"]) .tfIcon{background-color:rgba(255,255,255,.55);background-image:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0))!important;
+#app.house.tfOverview:is(.tfDash,.hcAreaHome) #homeView .tfSum:not([data-summary="alerts"]) .tfIcon{background-color:rgba(255,255,255,.17);background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0))!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 1px 2px rgba(0,0,0,.05),0 2px 12px rgba(255,255,255,.7)}
 #app.house.tfOverview:not(.light):is(.tfDash,.hcAreaHome) #homeView .tfSum:not([data-summary="alerts"]) .tfIcon{background-color:rgba(255,255,255,.1);background-image:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0))!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 12px rgba(255,255,255,.08)}

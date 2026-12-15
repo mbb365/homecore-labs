@@ -654,13 +654,20 @@
 /* ---- the Style panel (Matt, 15 Dec: Style "in a pop-up window on the side… on every page… next to the show phone thing…
    to see it actually live"): on the right, left of the floating phone while it's out (look.js places it), the theme's card
    colour whatever's being tried, a pop-up's corner 36, 20 in and 16 apart (Design 01), its own scroll ---- */
-#app .hcStylePanel{position:fixed;z-index:300;top:22px;bottom:22px;right:22px;width:min(420px,calc(100vw - 44px));display:flex;flex-direction:column;gap:var(--ha-space-4);padding:var(--ha-space-5);box-sizing:border-box;border-radius:var(--r-card);
-  background:var(--color-bg-card);color:var(--color-text-primary);--text:var(--color-text-primary);--muted:var(--color-text-muted);--tile:var(--color-bg-tile);--card:var(--color-bg-card);--group-bg:var(--color-bg-tile);box-shadow:inset 0 0 0 .4px var(--color-line)}
-#app .hcStylePanel[hidden]{display:none}
-.hcSpHead{display:flex;align-items:center;justify-content:space-between;gap:var(--ha-space-3);min-height:40px}
+#app#app .hcStylePanel{position:fixed;z-index:300;margin:0;max-width:none;top:22px;bottom:22px;right:22px;width:min(500px,calc(100vw - 44px));display:flex;flex-direction:column;gap:var(--ha-space-4);padding:var(--ha-space-5);box-sizing:border-box;border-radius:var(--r-card);
+  background:var(--color-bg-ground);color:var(--color-text-primary);--text:var(--color-text-primary);--muted:var(--color-text-muted);--tile:var(--color-bg-tile);--card:var(--color-bg-card);--group-bg:var(--color-bg-card);box-shadow:inset 0 0 0 .4px var(--color-line)} /* the page's ground, its cards on it, as on the settings page */
+#app#app .hcStylePanel[hidden]{display:none}
+.hcSpHead{flex:none;display:flex;align-items:center;gap:var(--ha-space-3);min-height:40px} /* stays at the top; the settings scroll under it */
+.hcSpHead .hcSpTitle{flex:1}
+#app .hcSpReset{min-height:0;padding:0 var(--ha-space-2);font:500 14px/20px var(--font)}
 .hcSpTitle{margin:0;font:500 24px/1.1 var(--font-tile);font-style:italic;letter-spacing:-.02em}
 .hcSpBody{flex:1;min-height:0;overflow:auto;margin:0 calc(-1 * var(--ha-space-5));padding:0 var(--ha-space-5);scrollbar-width:thin}
-#app .hcStylePanel .hcLookControls{display:grid;gap:var(--ha-space-4)}
+#app .hcStylePanel .hcLookControls{display:grid;gap:var(--ha-space-4);padding-bottom:var(--ha-space-5)}
+/* each card's title holds at the top while its card scrolls under it, and goes up with the card's end, the next card's
+   coming after (Matt, 15 Dec: "the same behavior as the Apple Weather does"): sticky inside its own card, the card's
+   colour behind it, the rows sliding beneath (the card clips, it doesn't scroll, or the title couldn't hold) */
+#app#app .hcStylePanel .toggleList{overflow:clip;padding-top:0}
+#app#app .hcStylePanel .toggleList>.hcCardTitle{position:sticky;top:0;z-index:2;margin:0 calc(-1 * var(--ha-space-3));padding:var(--ha-space-3) var(--ha-space-6) var(--ha-space-2);background:var(--group-bg);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:0 .4px 0 var(--color-line)}
 /* in the panel, a setting's controls under its words, as on the settings page at its narrowest */
 #app .hcStylePanel .toggleRow{flex-direction:column;align-items:stretch}
 #app .hcStylePanel .toggleRow:has(>.switch){flex-direction:row-reverse;align-items:center;justify-content:flex-end}
