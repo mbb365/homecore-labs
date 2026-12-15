@@ -67,7 +67,7 @@ export function mountPhoneFrame() {
   const panel = root.querySelector('.panel'), chip = root.querySelector('.chips'), frame = root.querySelector('iframe');
   root.querySelectorAll('.style').forEach((b) => b.addEventListener('click', () => dispatchEvent(new Event('hc-style-panel'))));
   // the Style panel open or shut: both Style buttons say so
-  addEventListener('hc-style-state', (ev) => root.querySelectorAll('.style').forEach((b) => b.setAttribute('aria-expanded', String(Boolean(ev.detail)))));
+  addEventListener('hc-style-state', (ev) => { root.querySelectorAll('.style').forEach((b) => b.setAttribute('aria-expanded', String(Boolean(ev.detail)))); show(); });
 
   // as big as the window allows: never past 62%, small enough to leave the panel's QR and title room
   const fit = () => {
@@ -84,6 +84,9 @@ export function mountPhoneFrame() {
     chip.hidden = open;
     if (open && room && !frame.src) frame.src = frameSrc; // the phone's copy starts only once it shows
     fit();
+    // the Style panel open while the phone's away: Style and Show phone step out to its left, not over it (Matt, 15 Dec)
+    const sp = document.querySelector('homecore-app')?.shadowRoot?.querySelector('.hcStylePanel');
+    host.style.right = !open && sp && !sp.hidden ? Math.round(innerWidth - sp.getBoundingClientRect().left + 16) + 'px' : '';
     dispatchEvent(new Event('hc-phone-moved')); // the Style panel sits beside it
   };
   root.querySelector('.hide').addEventListener('click', () => { open = false; local.set('hidden'); show(); });
