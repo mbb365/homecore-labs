@@ -23,13 +23,13 @@
 #app .hcRailBtn.active{color:var(--ha-blue)}
 .hcRailBtn:focus-visible{outline:2px solid var(--primary);outline-offset:0}
 .hcRailTip{white-space:nowrap}
-/* every navigation button on the icon chips' glass (Matt, 15 Dec: "that same glassy shadow, real slight shadow background
-   look on the button part"): a faint fill in the text's colour, lighter at the top, a lit top edge and the icon's own ink
+/* the page's navigation buttons (back, close, the top bar's) on the icon chips' glass (Matt, 15 Dec: "that same glassy
+   shadow… on the button part"; the side menu's icons stay bare, 15 Dec: "remove [it] from the menu icons"): a faint fill in the text's colour, lighter at the top, a lit top edge and the icon's own ink
    along and over the base, as the tiles' icon chips have it (display.css, 8 Nov) */
-#app.hcDemo :is(.hcRailBtn,.hcRail .hcLogo,.navBtn){--chip-hi:.09;border-radius:var(--r-inner);background-color:color-mix(in srgb,var(--text) 5%,transparent);
+#app.hcDemo :is(.navBtn,.back,.tfBack,.wbBack){--chip-hi:.09;border-radius:var(--r-inner);background-color:color-mix(in srgb,var(--text) 5%,transparent);
   background-image:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0));
   box-shadow:inset 0 1px 0 rgba(255,255,255,var(--chip-hi)),inset 0 -1px 0 color-mix(in srgb,currentColor 5%,transparent),inset 0 -3px 6px color-mix(in srgb,currentColor 5%,transparent),0 1px 2px rgba(0,0,0,.08)}
-#app.hcDemo :is(.hcRailBtn,.hcRail .hcLogo,.navBtn):hover{background-color:color-mix(in srgb,var(--text) 9%,transparent)}
+#app.hcDemo :is(.navBtn,.back,.tfBack,.wbBack):hover{background-color:color-mix(in srgb,var(--text) 9%,transparent)}
 .hcAvatar{width:var(--chip-size);height:var(--chip-size);padding:0;border:0;border-radius:var(--r-inner);overflow:hidden;background:var(--tile);cursor:pointer;box-shadow:var(--hc-hair-all)}
 .hcAvatar img{display:block;width:100%;height:100%;object-fit:cover}
 .hcAvatar:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
@@ -523,18 +523,27 @@
   opacity:.28;transition:opacity .45s ease,translate .45s cubic-bezier(.2,0,0,1)} /* the whole height, in the corner; feathered, so a touch stronger to still be seen (26 Nov) */
 #app.hcRailAuto .hcRailHint::after{content:"";position:absolute;top:6px;bottom:30%;left:2px;width:3px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0))}
 #app.hcRailAuto.hcRailOpen .hcRailHint{opacity:0;translate:-8px 0}
-#app.hcRailAuto:is(:not(.tfOverview),.tfWeatherOpen) #homeView{translate:none}
-/* Home stays in the middle of the window whether the menu is out or not: the menu comes over the page's left edge and the
-   page doesn't move (Matt, 15 Dec: "it should all just stay in the center… It shouldn't come across to the right side") */
-#app.hcRailAuto.tfOverview:not(.tfWeatherOpen) #homeView{translate:var(--rail-x,-80px) 16px} /* 40 down sat too low (Matt, 26 Nov: "move it up a bit") */
-/* a phone has no side menu to hide, so Home isn't shifted for one (it cut the page off on the left) */
-@media(max-width:620px){#app.hcRailAuto.tfOverview:not(.tfWeatherOpen) #homeView{translate:none}}
-@media (max-width:900px){#app.hcRailAuto .hcRailHint,#app.hcRailAuto .hcRailZone{display:none}#app.hcRailAuto #homeView{translate:none}}
+/* one frame for every page (Matt, 15 Dec: "the areas that I navigate to should be staying in the same space in the center of
+   the screen as the home page… not expanding to full screen"): half the menu's width each side, so the page is in the
+   middle of the window and Home, its areas and every other page are the same width. The menu comes out over the page's
+   edge and nothing moves (15 Dec: "it should just all stay the same. It should just hide and disappear the menu") */
+@media (min-width:901px){
+  #app.hcDemo .shell{padding-left:calc(var(--hc-rail) / 2);padding-right:calc(var(--hc-rail) / 2)}
+  #app.hcDemo .tfMiniPhone{margin-left:calc(var(--hc-rail) / 2)}
+  #app.hcDemo .view{max-width:none}
+  #app.hcDemo #settingsView{padding-inline:44px}
+  /* the map too, in the frame with the cards' corners, not the whole window */
+  #app.hcDemo .hcMap{inset:var(--ha-space-6) calc(var(--hc-rail) / 2 + 44px);border-radius:var(--r-card);overflow:hidden}
+}
+/* Home's board as wide as its columns come to, so it's measured into the middle (demo-shell.js); 16 lower, as since 26 Nov
+   ("move it up a bit"), and its areas and the other pages in Home's view with it */
+#app.hcRailAuto:not(.hcOnPage) #homeView{translate:0 16px}
+#app.hcRailAuto.tfOverview:not(.tfWeatherOpen):not(.hcOnPage):not(.tfAreaOpen) #homeView{translate:var(--rail-x,0px) 16px}
+#app.hcRailAuto.tfWeatherOpen #homeView{translate:none}
+@media (max-width:900px){#app.hcRailAuto .hcRailHint,#app.hcRailAuto .hcRailZone{display:none}#app#app.hcRailAuto #homeView{translate:none}
+  /* no room to come over the page: the menu stays out, beside it, as before */
+  #app.hcRailAuto:not(.hcRailOpen) .hcRail{opacity:1;translate:none;pointer-events:auto}}
 @media (prefers-reduced-motion:reduce){#app.hcRailAuto .hcRail{transition:none}}
-/* every other page in the middle of the window too, as Home is (Matt, 15 Dec: "when I navigate to another page, it should
-   stay in the middle"): as much room on the right as the menu takes on the left, while the page still has its full width */
-#app.hcDemo:not(.hcRailAuto) .shell{padding-right:clamp(0px,100vw - var(--hc-rail) - 1184px,var(--hc-rail))}
-@media(max-width:620px){#app.hcDemo:not(.hcRailAuto) .shell{padding-right:0}}
 /* the Dock's magnifying: each icon grows smoothly, the one being pointed at white */
 #app.hcRailAuto .hcRail .hcRailBtn{transition:scale .14s ease-out,color .15s ease}
 #app.hcRailAuto .hcRail .hcRailBtn:hover{color:#fff}

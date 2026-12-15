@@ -122,19 +122,17 @@ export function mountDemoShell(root, { getHass, homecore }) {
     railBtns().forEach((b) => { const r = b.getBoundingClientRect(), d = Math.abs(ev.clientY - (r.top + r.height / 2)); b.style.scale = (1 + 0.38 * Math.max(0, 1 - d / 110)).toFixed(3); });
   });
   rail.addEventListener('pointerleave', () => railBtns().forEach((b) => { b.style.scale = ''; }));
-  /* with the menu hidden, Home's content sits in the middle of the window (Matt, 26 Nov: "just center everything"), and 40
-     lower; measured from what's on the page (its cards and summaries, not the title's full width) */
+  /* Home's content in the middle of the window (Matt, 26 Nov: "just center everything"): the page's frame is in the middle
+     already (demo.css, 15 Dec), so this only takes up what's left over when Home's columns don't fill it. Measured from
+     where its cards are laid out (offsetLeft, which no shift or fade-in moves), so it never feeds on itself (Matt, 26 Nov:
+     "the content keeps jumping forward to the right… resetting") */
   const centreHome = () => {
-    if (!app.classList.contains('hcRailAuto') || !app.classList.contains('tfOverview') || app.classList.contains('tfWeatherOpen')) return;
-    // measured where the page would be without its shift (the shift as it is this moment, even mid-slide), so the
-    // centring never feeds on itself (Matt, 26 Nov: "the content keeps jumping forward to the right… resetting")
-    const hv = root.getElementById('homeView'), now = parseFloat(String(getComputedStyle(hv).translate).split(' ')[0]) || 0;
-    const items = [...hv.querySelectorAll('.tfBoardItem:not(.tfBoardHidden):not(.tfDashTitle), .hcAreaHome .grid>:not(.tfDashTitle)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+    if (!app.classList.contains('hcRailAuto') || !app.classList.contains('tfOverview') || ['tfWeatherOpen', 'hcOnPage', 'tfAreaOpen'].some((c) => app.classList.contains(c))) return;
+    const grid = root.querySelector('#homeView>.grid');
+    const items = [...(grid?.querySelectorAll('.tfBoardItem:not(.tfBoardHidden):not(.tfDashTitle)') || [])].filter((el) => el.offsetWidth && el.offsetParent === grid);
     if (!items.length) return;
-    const left = Math.min(...items.map((r) => r.left)) - now, right = Math.max(...items.map((r) => r.right)) - now;
-    // never under the menu, which now comes out over the page instead of pushing it (15 Dec)
-    const rw = parseFloat(getComputedStyle(app).getPropertyValue('--hc-rail')) || 80;
-    const x = Math.round(Math.max((innerWidth - (right - left)) / 2, rw) - left);
+    const left = Math.min(...items.map((el) => el.offsetLeft)), right = Math.max(...items.map((el) => el.offsetLeft + el.offsetWidth));
+    const x = Math.max(0, Math.round((grid.clientWidth - (right - left)) / 2 - left));
     if (Math.abs(x - (parseFloat(app.style.getPropertyValue('--rail-x')) || 0)) > 1) app.style.setProperty('--rail-x', x + 'px');
   };
   addEventListener('resize', () => setTimeout(centreHome, 120));
@@ -261,8 +259,9 @@ export function mountDemoShell(root, { getHass, homecore }) {
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     drawer.querySelectorAll('[data-hc-go]').forEach((b) => b.classList.toggle('active', b.dataset.hcGo === (open === 'about' ? 'config' : open)));
-    // on Home the side menu hides behind a faint bar (Matt, 26 Nov)
-    const auto = open === 'home'; // Home only; every other page keeps its menu (Matt, 27 Nov: "only go away on the overview dashboard")
+    // the side menu hides behind a faint bar (Matt, 26 Nov), on every page since 15 Dec ("it should just hide and disappear
+    // the menu"; 27 Nov it was Home only)
+    const auto = true;
     if (auto !== app.classList.contains('hcRailAuto')) { app.classList.toggle('hcRailAuto', auto); if (!auto) app.classList.remove('hcRailOpen'); }
     if (auto) setTimeout(() => centreHome?.(), 250);
     more.querySelectorAll('[data-hc-go]').forEach((b) => b.classList.toggle('active', b.dataset.hcGo === open));
