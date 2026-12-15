@@ -697,3 +697,11 @@
 /* a setting's things shown on the page (its arrow, 15 Dec): outlined in the primary colour for a moment */
 #app#app#app#app#app .hcShowMe{outline:2px solid color-mix(in srgb,var(--primary) 75%,transparent)!important;outline-offset:3px!important;transition:outline-color .3s ease}
 #app#app#app#app#app #homeView.hcShowMe{outline-offset:-6px!important;border-radius:var(--r-card)}
+
+/* Share (15 Dec): the values shown in their box with a copy icon in its corner; Paste values opening in its own place */
+.hcCopyBox{position:relative;width:100%}
+.hcCopyBox .hcLookPaste{padding-right:48px}
+.hcCopyBox .hcCopyBtn{position:absolute;top:8px;right:8px;background:var(--card)}
+.hcPasteBox{display:grid;gap:var(--ha-space-2);width:100%;justify-items:start}
+.hcPasteBox .hcLookImport{width:100%;padding:0}
+.hcPasteBox [hidden]{display:none!important}

@@ -339,6 +339,17 @@ export function mountLook(root, { toast }) {
         // (Matt, 15 Dec: "something funny happens to the stroke on the weather page")
         '#app#app#app#app.hcDemo.hcLook:not(.hcLookOff) .wbGroup .wbCard{outline:none!important}' +
         '#app#app#app#app.hcDemo.hcLook:not(.hcLookOff) .wbGroup{outline:' + s.strokeWidth + 'px solid ' + rgba(line, lineA) + '!important;outline-offset:-' + s.strokeWidth + 'px!important}' : '');
+    /* Home's see-through cards (Favourites, the areas, Weather, Energy): their words worked out for how they're really drawn,
+       at 55% (or the opacity picked) over the background, not as if solid (Matt, 15 Dec: on the darkest gradient the areas'
+       words came up dark while Favourites' and the titles were light) */
+    if (!s.cardText) {
+      const ha = opChanged() ? s.opacity / 100 : 0.55;
+      const seenHome = bg === 'image' && s.imgLum != null ? lum(card) * ha + s.imgLum * (1 - ha) : lum(mix(ground, card, ha));
+      // on a dark ground (the darkest gradients, a dark colour or picture) their words are the page's, light, as its titles are
+      const darkGround = (grad && GRADS[grad].light) || groundLum < 0.1;
+      const [ht, hm] = darkGround ? [pageText, pageMuted] : inkFor(seenHome);
+      style.textContent += '#app#app.hcDemo.hcLook.tfOverview:not(.hcLookOff) #homeView :is(.tfDashTiles>.tfRoomTile,.tfDash-favs,.tfDash-wx,.tfDash-energy){--text:' + ht + '!important;--muted:' + hm + '!important;--title:' + ht + '!important;color:var(--text)!important}';
+    }
     // the cards' opacity moved: Home's cards at it too, not their own 55% on top
     if (opChanged()) style.textContent += '#app#app.hcDemo.tfOverview #homeView :is(.tfDashTiles>.tfRoomTile,.tfDash-favs,.tfDash-wx,.tfDash-energy){background-color:var(--card)!important}';
     draw();
@@ -457,10 +468,12 @@ export function mountLook(root, { toast }) {
     '</div></div>' +
     // (15 Dec: "export values. So someone can export the values and send them to me so I can input those values")
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Share</div>' +
-      row('Export values', 'Copies every setting on this page as text, to send to someone. A picture of your own isn’t included.', '<button class="hcBtn" type="button" data-look-export>Copy values</button>') +
-      row('Import values', 'Paste the values someone sent you, then Apply.', '<button class="hcBtn" type="button" data-look-import>Paste values</button>') +
-      '<div class="hcLookImport" hidden><textarea class="hcLookPaste" rows="5" aria-label="Values to import" placeholder="Paste the values here" spellcheck="false"></textarea>' +
-        '<span class="hcRowControls"><button class="hcBtn" type="button" data-look-apply>Apply</button><button class="pill" type="button" data-look-import-cancel>Cancel</button></span></div>' +
+      // (Matt, 15 Dec: "I would expect to be able to see all the values inside that copy values field already, and… a little copy
+      // icon… when I click… paste values, that there should open up with the pasted values, rather than creating another field below")
+      row('Export values', 'Every setting on this page as text, to send to someone. A picture of your own isn’t included.', '<div class="hcCopyBox"><textarea class="hcLookPaste hcLookOut" rows="4" readonly aria-label="Style values" data-look-out spellcheck="false"></textarea><button class="hcInfoBtn hcCopyBtn" type="button" data-look-export aria-label="Copy the values" title="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/></svg></button></div>') +
+      row('Import values', 'Paste the values someone sent you, then Apply.', '<div class="hcPasteBox"><button class="hcBtn" type="button" data-look-import>Paste values</button>' +
+        '<div class="hcLookImport" hidden><textarea class="hcLookPaste hcLookIn" rows="4" aria-label="Values to import" placeholder="Paste the values here" spellcheck="false"></textarea>' +
+          '<span class="hcRowControls"><button class="hcBtn" type="button" data-look-apply>Apply</button><button class="pill" type="button" data-look-import-cancel>Cancel</button></span></div></div>') +
     '</div></div></div>');
   }
   const list = look?.querySelector('.hcLookControls');
@@ -608,6 +621,8 @@ export function mountLook(root, { toast }) {
       iconStillFill: s.iconStillFill ?? 100, iconPressFill: s.iconPressFill ?? 100, iconStillGlow: s.iconStillGlow, iconStillShadow: s.iconStillShadow ?? 50, iconPressGlow: s.iconPressGlow, iconPressShadow: s.iconPressShadow ?? 50,
       infoTint: s.infoTint ?? 50, infoFill: s.infoFill, infoGlow: s.infoGlow, infoShadow: s.infoShadow, textColour: s.textColour || rgbHex(parseColour(getComputedStyle(app).getPropertyValue('--color-text-primary'))) };
     list.querySelector('[data-look-row="iconstroke"]').hidden = !s.iconStroke;
+    const outBox = list.querySelector('[data-look-out]');
+    if (outBox) outBox.value = JSON.stringify({ homecoreStyle: 1, ...Object.fromEntries(Object.keys(BLANK).map((k) => [k, s[k]])), bg: s.bg === 'image' ? 'theme' : s.bg, imgLum: null });
     list.querySelectorAll('[data-look-reset-keys]').forEach((b) => { const keys = b.dataset.lookResetKeys.split(','); b.hidden = keys.filter((k) => s.bgOver || !['bg', 'gradient', 'bgColour'].includes(k)).every((k) => s[k] === BLANK[k] || (s[k] == null && BLANK[k] == null)); }); // (the background picked isn't in use while it follows the theme)
     list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
     list.querySelectorAll('[data-look]').forEach((el) => { if (root.activeElement !== el) el.value = val[el.dataset.look]; });
@@ -696,22 +711,29 @@ export function mountLook(root, { toast }) {
       if (md) { const k = md.dataset.lookMode; s[k] = md.dataset.v === 'theme' ? null : s[k] || list.querySelector('[data-look="' + k + '"]').value; save(); return; }
       // Share: the settings as text, out and in
       if (ev.target.closest('[data-look-export]')) {
-        const out = JSON.stringify({ homecoreStyle: 1, ...Object.fromEntries(Object.keys(BLANK).map((k) => [k, s[k]])), bg: s.bg === 'image' ? 'theme' : s.bg, imgLum: null });
-        const box = list.querySelector('.hcLookPaste');
-        navigator.clipboard?.writeText(out).then(() => toast('Style values copied'), () => { list.querySelector('.hcLookImport').hidden = false; box.value = out; box.select(); toast('Copy the values from the box'); });
+        const box = list.querySelector('[data-look-out]');
+        navigator.clipboard?.writeText(box.value).then(() => toast('Style values copied'), () => { box.focus(); box.select(); toast('Press Copy to copy the values'); });
         return;
       }
-      if (ev.target.closest('[data-look-import]')) { const w = list.querySelector('.hcLookImport'); w.hidden = false; w.querySelector('textarea').focus(); return; }
-      if (ev.target.closest('[data-look-import-cancel]')) { const w = list.querySelector('.hcLookImport'); w.hidden = true; w.querySelector('textarea').value = ''; return; }
+      // Paste values opens in its own place, filled from the clipboard when the browser allows it
+      const pasteBox = () => list.querySelector('.hcPasteBox');
+      if (ev.target.closest('[data-look-import]')) {
+        const w = list.querySelector('.hcLookImport'), box = w.querySelector('textarea');
+        pasteBox().querySelector('[data-look-import]').hidden = true; w.hidden = false;
+        navigator.clipboard?.readText?.().then((t) => { if (t) box.value = t; box.focus(); }, () => box.focus());
+        if (!navigator.clipboard?.readText) box.focus();
+        return;
+      }
+      if (ev.target.closest('[data-look-import-cancel]')) { const w = list.querySelector('.hcLookImport'); w.hidden = true; w.querySelector('textarea').value = ''; pasteBox().querySelector('[data-look-import]').hidden = false; return; }
       if (ev.target.closest('[data-look-apply]')) {
-        const box = list.querySelector('.hcLookPaste');
+        const box = list.querySelector('.hcLookIn');
         let v = null;
         try { v = JSON.parse(box.value.trim()); } catch (_e) { /* not values */ }
         if (!v || typeof v !== 'object' || !v.homecoreStyle) { toast('Those aren’t style values from Labs'); return; }
         const kept = Object.fromEntries(Object.keys(BLANK).filter((k) => k in v && (v[k] === null || typeof v[k] === typeof BLANK[k] || BLANK[k] === null)).map((k) => [k, v[k]]));
         s = migrate({ ...BLANK, dyn26: true, ...kept });
         if (s.bg === 'image' && !img) s.bg = 'theme';
-        box.value = ''; list.querySelector('.hcLookImport').hidden = true;
+        box.value = ''; list.querySelector('.hcLookImport').hidden = true; pasteBox().querySelector('[data-look-import]').hidden = false;
         save(); toast('Style values applied');
         return;
       }
