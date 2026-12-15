@@ -9,7 +9,10 @@ import { pixelIcons } from './pixel-icons.js';
 
 const KEY = 'homecore-demo-look', IMG_KEY = 'homecore-demo-look-image';
 const BLANK = { card: null, opacity: 100, bgOver: false, bg: 'dynamic', gradient: 'dawn', bgColour: null, stroke: null, strokeOpacity: null, imgLum: null,
-  strokes: 'system', strokeWidth: 1, mono: false, icons: 'standard', iconMono: false, corners: 'round', dashOnly: false };
+  strokes: 'system', strokeWidth: 1, mono: false, icons: 'standard', iconMono: false, corners: 'round', dashOnly: false,
+  // (15 Dec) pop-ups: their colour (null: the theme's) and opacity; the primary and secondary colours (null: the theme's);
+  // the icons Full, Monochrome or One colour (iconOne), and a line round each (0, 1 or 2)
+  popColour: null, popOpacity: 100, primary: null, secondary: null, iconMode: 'full', iconOne: null, iconStroke: 0 };
 // a setting saved before 11 Nov: transparency, turned round; and before 26 Nov the theme's background was the start, now
 // the dynamic one is (Matt, 26 Nov: "by default make the background… dynamic… to the person's time zone")
 const migrate = (v) => {
@@ -18,6 +21,8 @@ const migrate = (v) => {
   // since 15 Dec the background follows the theme unless Override the theme is on: kept on for a gradient, colour or
   // image picked before then, off for the start (Dynamic) and the theme's own
   if (v.bgOver == null) v.bgOver = !['dynamic', 'theme'].includes(v.bg);
+  if (!['full', 'mono', 'one'].includes(v.iconMode)) v.iconMode = v.iconMono ? 'mono' : 'full';
+  v.iconMono = v.iconMode === 'mono';
   return v;
 };
 /* soft gradient backgrounds (no grain since 4 Dec, Matt: "remove the grain"; first asked for 26 Nov: "a couple of very soft gradients themed backgrounds
@@ -48,12 +53,17 @@ const SURFACES = [
 // to the same weight as the cards' one, which has an id and two classes in it, so this one, coming after, wins)
 // the settings page keeps the theme's cards, so its controls always read (Matt, 11 Nov); the Style tab's preview doesn't
 const SCOPE = ':where(:not(#settingsView *),.hcLookPreview *)';
+// the pop-ups: more-info, the summaries' and menus' pop-ups, dialogs and sheets (15 Dec: their own colour and opacity)
+const POPS = ['.tfMore', '.tfMoreSideInner', '.hcSumsPop', '.hcMoreMenu', '.hcHomeMenu', '.tfBoardMenu', '.modal', '.modalStatic', '.sheet', '.confirmCard', '.hcSecDialog', '.hcDrawerPanel'].join(',');
+const HA_BLUE = '#03a9f4';
+// light or dark text for a colour that's filled (a button), whichever reads better
+const onFill = (hex) => { const l = lum(hexRgb(hex)); return (1.05 / (l + 0.05)) >= 3 ? '#ffffff' : '#26221e'; };
 const ON_PAGE = ['#hcPageInk.hcA.hcB', '.tfMore.wide', '.tfMorePair.over .tfMore.wide+.tfMoreSide .tfMoreSideInner', '.tfPhoneScreen'].join(',');
 
 const read = (k, fallback) => { try { return localStorage.getItem(k) ?? fallback; } catch (_e) { return fallback; } };
 const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (_e) { return false; } };
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-const rgbHex = (rgb) => '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+const rgbHex = (rgb) => '#' + rgb.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const parseColour = (s) => { const m = String(s).match(/[\d.]+/g) || []; if (s.trim().startsWith('#')) return [...hexRgb(s.trim()), 1]; return [+m[0] || 0, +m[1] || 0, +m[2] || 0, m[3] == null ? 1 : +m[3]]; };
 const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
@@ -80,11 +90,40 @@ export function mountLook(root, { toast }) {
   const gradOf = () => { const b = bgOf(); return b === 'follow' ? themeGrad(app.classList.contains('light')) : b === 'dynamic' ? dynGrad() : b === 'gradient' ? (GRADS[s.gradient] ? s.gradient : 'dawn') : null; };
   const style = document.createElement('style');
   root.appendChild(style);
+  const extra = document.createElement('style'); // pop-ups, the primary and secondary colours, the icons' colour and line
+  root.appendChild(extra);
+  function extras(t, ground) {
+    const rgba = (c, al) => 'rgba(' + c.map(Math.round).join(',') + ',' + +al.toFixed(3) + ')';
+    let css = '';
+    if (s.popColour || s.popOpacity < 100) {
+      const pop = s.popColour ? hexRgb(s.popColour) : t.card.slice(0, 3), a = s.popOpacity / 100, [text, muted] = inkFor(lum(mix(ground, pop, a))), tile = mix(pop, hexRgb(text), 0.07);
+      // the pop-up's own fill (not --card, which the tiles inside it are painted in), its words and buttons to suit
+      css += '#app#app.hcDemo :is(' + POPS + '){background-color:' + rgba(pop, a) + '!important;--text:' + text + '!important;--muted:' + muted + '!important;--tile:' + rgba(tile, Math.max(a, 0.6)) + '!important;color:var(--text)!important' +
+        (a < 1 ? ';-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)' : '') + '}';
+    }
+    if (s.primary) {
+      const P = s.primary, ink = onFill(P);
+      css += '#app#app.hcDemo{--primary:' + P + ';--color-accent-primary:' + P + ';--color-border-focus:' + P + ';--focus:' + P + ';--ha-blue:' + P + ';--bright:' + P + ';--segment-fill:' + P + ';--slider-fill:' + P + ';--on-bright:' + ink + '}' +
+        '#app#app .switch.on{background:' + P + '}' +
+        '#app#app :is(.tfTrayAdd.hcAddBtn,.tfMoreDots.hcMorePageIcons button[aria-selected="true"],.hcMorePower.on:not(.tfMore *)){background:' + P + ';color:' + ink + '}';
+    }
+    if (s.secondary) css += '#app#app.hcDemo{--secondary:' + s.secondary + '}#app#app.hcDemo :is(.hcBtn,.hcLeCancel){background:' + s.secondary + ';color:' + onFill(s.secondary) + '}';
+    if (s.iconMode === 'one') {
+      // every lit icon in the one colour: its chip a soft tint of it, the icon a deeper shade (an icon that's off keeps the text's)
+      const X = s.iconOne || HA_BLUE, deep = 'color-mix(in srgb,' + X + ' 72%,#000)';
+      css += '#app#app.hcDemo :is([style*="--light-soft"],[style*="--sum-d"],[style*="--bare-d"]){--light-soft:color-mix(in srgb,' + X + ' 40%,#fff)!important;--light-ink:' + deep + '!important;--sum-d:' + X + '!important;--sum-l:' + deep + '!important;--bare-d:' + X + '!important;--bare-l:' + deep + '!important}';
+    }
+    if (s.iconStroke) {
+      const line = s.stroke ? hexRgb(s.stroke) : t.line.slice(0, 3), lineA = s.strokeOpacity != null ? s.strokeOpacity / 100 : Math.max(t.line[3], 0.3);
+      css += '#app#app.hcDemo :is(.tfIcon,.activityRowIcon,.tfAreaIcon,.tfRoomIcon,.wbChip){outline:' + s.iconStroke + 'px solid ' + rgba(line, lineA) + ';outline-offset:-' + s.iconStroke + 'px}';
+    }
+    extra.textContent = css;
+  }
 
   // the theme's own colours, as the light or dark theme has them now
   const theme = () => {
     const cs = getComputedStyle(app);
-    return { card: parseColour(cs.getPropertyValue('--color-bg-card')), ground: parseColour(cs.getPropertyValue('--color-bg-ground')), line: parseColour(cs.getPropertyValue('--color-line')) };
+    return { card: parseColour(cs.getPropertyValue('--color-bg-card')), ground: parseColour(cs.getPropertyValue('--color-bg-ground')), line: parseColour(cs.getPropertyValue('--color-line')), tile: parseColour(cs.getPropertyValue('--color-bg-tile') || cs.getPropertyValue('--color-bg-card')) };
   };
   const changed = () => s.card || s.opacity < 100 || bgOf() !== 'theme' || s.stroke || s.strokeOpacity != null || s.strokes === 'all';
 
@@ -92,10 +131,11 @@ export function mountLook(root, { toast }) {
     const t = theme(), on = changed(), bg = bgOf();
     app.classList.toggle('hcLook', Boolean(on));
     style2();
-    if (!on) { style.textContent = ''; app.classList.remove('hcGroundDark'); draw(); return; }
+    if (!on) { style.textContent = ''; app.classList.remove('hcGroundDark'); extras(t, t.ground.slice(0, 3)); draw(); return; }
     const card = s.card ? hexRgb(s.card) : t.card.slice(0, 3), a = s.opacity / 100;
     const grad = gradOf(), ground = grad ? hexRgb(GRADS[grad].g) : bg === 'colour' && s.bgColour ? hexRgb(s.bgColour) : t.ground.slice(0, 3);
     const groundLum = bg === 'image' && s.imgLum != null ? s.imgLum : lum(ground);
+    extras(t, ground);
     app.classList.toggle('hcGroundDark', groundLum < 0.1); // a dark ground: the menu's icons and the page's words lighter (27 Nov)
     // what the card looks like over the background, for its text
     const seen = bg === 'image' && s.imgLum != null ? lum(card) * a + s.imgLum * (1 - a) : lum(mix(ground, card, a));
@@ -156,7 +196,7 @@ export function mountLook(root, { toast }) {
     document.documentElement.classList.toggle('hcMono', s.mono && !off);
     app.classList.toggle('hcMonoPreview', s.mono && off);
     app.classList.toggle('hcSquare', s.corners === 'square');
-    app.classList.toggle('hcIconMono', s.iconMono);
+    app.classList.toggle('hcIconMono', s.iconMode === 'mono');
     pixelIcons(root, s.icons === 'pixel', off ? '.hcLookPreview' : '');
     // the sun's band follows the corners
     if (wasSquare !== null && wasSquare !== (s.corners === 'square')) dispatchEvent(new Event('hc-look-corners'));
@@ -174,6 +214,8 @@ export function mountLook(root, { toast }) {
     const range = (k, label) => '<span class="hcRangeWrap"><span class="hcRangeValue" data-look-value="' + k + '"></span>' +
       '<span class="tfBar pos hcLookBar" role="slider" tabindex="0" aria-label="' + label + '" aria-valuemin="0" aria-valuemax="100" data-look-bar="' + k + '"><i></i></span></span>';
     // a row's controls side by side under its name: a choice and the colour that goes with it
+    // Theme or a colour of your own (k null is the theme's)
+    const mode = (k, label) => '<div class="themeChoice" role="group" aria-label="' + label + '"><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="theme">Theme</button><button class="wxLayoutBtn" type="button" data-look-mode="' + k + '" data-v="colour">Colour</button></div>';
     const pair = (...parts) => '<span class="hcRowControls">' + parts.join('') + '</span>';
     look.insertAdjacentHTML('beforeend', '<div class="hcLookPreview" aria-label="Preview" inert></div><div class="hcLookControls">' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Cards and background</div>' +
@@ -187,21 +229,41 @@ export function mountLook(root, { toast }) {
       row('Stroke width', '', choice('strokeWidth', 'Stroke width', [['1', '1 px'], ['2', '2 px'], ['3', '3 px']]), ' data-look-row="width"') +
       row('Stroke opacity', 'At 100% the line is fully seen.', range('strokeOpacity', 'Stroke opacity')) +
     '</div></div>' +
+    // (Matt, 15 Dec: "a section about the pop-up transparency and color… either just follow the theme, or… pick the color")
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Pop-ups</div>' +
+      row('Pop-up colour', 'Theme follows the light or dark theme. Or a colour of your own; text turns light or dark to suit.', pair(mode('popColour', 'Pop-up colour'), swatch('popColour', 'Pop-up colour'))) +
+      row('Pop-up opacity', 'At 100% a pop-up is solid. Less lets the page show through, frosted.', range('popOpacity', 'Pop-up opacity')) +
+    '</div></div>' +
+    // (15 Dec: "change the color of your primary and secondary buttons… The current primary color is… that light OHF blue")
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Colours</div>' +
+      row('Primary colour', 'Theme is Home Assistant’s blue. It fills the main buttons, switches, sliders and what’s picked.', pair(mode('primary', 'Primary colour'), swatch('primary', 'Primary colour'))) +
+      row('Secondary colour', 'Theme is the tile colour of the other buttons, like Filters and Cancel.', pair(mode('secondary', 'Secondary colour'), swatch('secondary', 'Secondary colour'))) +
+    '</div></div>' +
     '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Style</div>' +
       row('Colour', 'Monochrome turns everything grey, photos and art too.', choice('mono', 'Colour', [['false', 'Full'], ['true', 'Monochrome']])) +
       row('Icons', 'Pixel redraws every icon on a 16 square grid.', choice('icons', 'Icons', [['standard', 'Standard'], ['pixel', 'Pixel']])) +
-      row('Icon colour', 'Monochrome turns the icons grey and leaves the rest.', choice('iconMono', 'Icon colour', [['false', 'Full'], ['true', 'Monochrome']])) +
+      row('Icon colour', 'Full gives each device its own colour while it’s on. Monochrome turns the icons grey. One colour lights every icon in the colour you pick.', pair(choice('iconMode', 'Icon colour', [['full', 'Full'], ['mono', 'Monochrome'], ['one', 'One colour']]), swatch('iconOne', 'Icon colour'))) +
+      row('Icon stroke', 'A line round each icon, in the stroke colour.', choice('iconStroke', 'Icon stroke', [['0', 'None'], ['1', '1 px'], ['2', '2 px']])) +
       row('Corners', '', choice('corners', 'Corners', [['round', 'Round'], ['square', 'Square']])) +
       row('Dashboards only', 'The style shows on the house page and the area pages. Everywhere else keeps the theme.', '<button class="switch" type="button" role="switch" data-look-switch="dashOnly" aria-label="Dashboards only"></button>') +
-      row('Back to the theme', 'Cards, background, strokes and style.', '<button class="pill" type="button" data-look-reset>Reset</button>') +
+      row('Back to the theme', 'Cards, background, strokes, pop-ups, colours and style.', '<button class="pill" type="button" data-look-reset>Reset</button>') +
+    '</div></div>' +
+    // (15 Dec: "export values. So someone can export the values and send them to me so I can input those values")
+    '<div class="tfSetGroup"><div class="toggleList hcLookList"><div class="hcCardTitle">Share</div>' +
+      row('Export values', 'Copies every setting on this page as text, to send to someone. A picture of your own isn’t included.', '<button class="hcBtn" type="button" data-look-export>Copy values</button>') +
+      row('Import values', 'Paste the values someone sent you, then Apply.', '<button class="hcBtn" type="button" data-look-import>Paste values</button>') +
+      '<div class="hcLookImport" hidden><textarea class="hcLookPaste" rows="5" aria-label="Values to import" placeholder="Paste the values here" spellcheck="false"></textarea>' +
+        '<span class="hcRowControls"><button class="hcBtn" type="button" data-look-apply>Apply</button><button class="pill" type="button" data-look-import-cancel>Cancel</button></span></div>' +
     '</div></div></div>');
   }
   const list = look;
-  const CHOICES = ['strokes', 'strokeWidth', 'mono', 'icons', 'iconMono', 'corners'];
+  const CHOICES = ['strokes', 'strokeWidth', 'mono', 'icons', 'iconMode', 'iconStroke', 'corners'];
   function draw() {
     if (!list?.querySelector('.hcLookList')) return;
     const t = theme();
-    const val = { card: s.card || rgbHex(t.card), opacity: s.opacity, bgColour: s.bgColour || rgbHex(t.ground), stroke: s.stroke || rgbHex(t.line), strokeOpacity: s.strokeOpacity ?? Math.round(t.line[3] * 100) };
+    const val = { card: s.card || rgbHex(t.card), opacity: s.opacity, bgColour: s.bgColour || rgbHex(t.ground), stroke: s.stroke || rgbHex(t.line), strokeOpacity: s.strokeOpacity ?? Math.round(t.line[3] * 100),
+      popColour: s.popColour || rgbHex(t.card), popOpacity: s.popOpacity, primary: s.primary || HA_BLUE, secondary: s.secondary || rgbHex(theme().tile), iconOne: s.iconOne || HA_BLUE };
+    list.querySelectorAll('[data-look-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'colour') === Boolean(s[b.dataset.lookMode]))));
     list.querySelectorAll('[data-look]').forEach((el) => { if (root.activeElement !== el) el.value = val[el.dataset.look]; });
     list.querySelectorAll('[data-look-bar]').forEach((el) => { const v = val[el.dataset.lookBar]; el.querySelector('i').style.width = v + '%'; el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', v + '%'); });
     list.querySelectorAll('[data-look-value]').forEach((el) => { el.textContent = val[el.dataset.lookValue] + '%'; });
@@ -219,6 +281,7 @@ export function mountLook(root, { toast }) {
       if (!k) return;
       s[k] = ev.target.value;
       if (k === 'bgColour') Object.assign(s, { bg: 'colour', bgOver: true });
+      if (k === 'iconOne') s.iconMode = 'one';
       save();
     });
     // the sliders: dragged anywhere along them, or the arrow keys (Shift for tens), Home and End
@@ -263,8 +326,32 @@ export function mountLook(root, { toast }) {
         const attr = 'data-look-pick-' + k.toLowerCase(), b = ev.target.closest('[' + attr + ']');
         if (!b) continue;
         const v = b.getAttribute(attr);
-        s[k] = k === 'strokeWidth' ? Number(v) : k === 'mono' || k === 'iconMono' ? v === 'true' : v;
+        s[k] = k === 'strokeWidth' || k === 'iconStroke' ? Number(v) : k === 'mono' ? v === 'true' : v;
+        if (k === 'iconMode') s.iconMono = v === 'mono';
         save();
+        return;
+      }
+      const md = ev.target.closest('[data-look-mode]');
+      if (md) { const k = md.dataset.lookMode; s[k] = md.dataset.v === 'theme' ? null : s[k] || list.querySelector('[data-look="' + k + '"]').value; save(); return; }
+      // Share: the settings as text, out and in
+      if (ev.target.closest('[data-look-export]')) {
+        const out = JSON.stringify({ homecoreStyle: 1, ...Object.fromEntries(Object.keys(BLANK).map((k) => [k, s[k]])), bg: s.bg === 'image' ? 'theme' : s.bg, imgLum: null });
+        const box = list.querySelector('.hcLookPaste');
+        navigator.clipboard?.writeText(out).then(() => toast('Style values copied'), () => { list.querySelector('.hcLookImport').hidden = false; box.value = out; box.select(); toast('Copy the values from the box'); });
+        return;
+      }
+      if (ev.target.closest('[data-look-import]')) { const w = list.querySelector('.hcLookImport'); w.hidden = false; w.querySelector('textarea').focus(); return; }
+      if (ev.target.closest('[data-look-import-cancel]')) { const w = list.querySelector('.hcLookImport'); w.hidden = true; w.querySelector('textarea').value = ''; return; }
+      if (ev.target.closest('[data-look-apply]')) {
+        const box = list.querySelector('.hcLookPaste');
+        let v = null;
+        try { v = JSON.parse(box.value.trim()); } catch (_e) { /* not values */ }
+        if (!v || typeof v !== 'object' || !v.homecoreStyle) { toast('Those aren’t style values from Labs'); return; }
+        const kept = Object.fromEntries(Object.keys(BLANK).filter((k) => k in v && (v[k] === null || typeof v[k] === typeof BLANK[k] || BLANK[k] === null)).map((k) => [k, v[k]]));
+        s = migrate({ ...BLANK, dyn26: true, ...kept });
+        if (s.bg === 'image' && !img) s.bg = 'theme';
+        box.value = ''; list.querySelector('.hcLookImport').hidden = true;
+        save(); toast('Style values applied');
         return;
       }
       if (ev.target.closest('[data-look-reset]')) { s = { ...BLANK, dyn26: true }; img = null; write(IMG_KEY, null); save(); }
