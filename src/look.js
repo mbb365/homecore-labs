@@ -400,6 +400,17 @@ export function mountLook(root, { toast }) {
   panel.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') openPanel(false); });
   addEventListener('hc-style-panel', () => { if (!framed) openPanel(panel.hidden); });
   addEventListener('resize', () => { if (!panel.hidden) place(); });
+  // a card's title while it holds at the top (its card scrolling under it) is marked, so what's under and round it can be
+  // hidden and its corners stay round (Matt, 15 Dec: "rounded corners the whole time… everything's fully hidden")
+  const spBody = panel.querySelector('.hcSpBody');
+  const markStuck = () => {
+    const top = spBody.getBoundingClientRect().top;
+    spBody.querySelectorAll('.toggleList>.hcCardTitle').forEach((t) => {
+      const stuck = t.getBoundingClientRect().top - top < 1 && t.parentElement.getBoundingClientRect().top < top - 1;
+      t.classList.toggle('hcStuck', stuck);
+    });
+  };
+  spBody.addEventListener('scroll', markStuck, { passive: true });
   addEventListener('hc-phone-moved', () => { if (!panel.hidden) place(); });
   // open again after a reload, on the page itself (not the floating phone's copy, or the On icons lab's)
   const framed = window.top !== window || new URLSearchParams(location.search).has('embed');

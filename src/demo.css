@@ -668,6 +668,9 @@
    colour behind it, the rows sliding beneath (the card clips, it doesn't scroll, or the title couldn't hold) */
 #app#app .hcStylePanel .toggleList{overflow:clip;padding-top:0}
 #app#app .hcStylePanel .toggleList>.hcCardTitle{position:sticky;top:0;z-index:2;margin:0 calc(-1 * var(--ha-space-3));padding:var(--ha-space-3) var(--ha-space-6) var(--ha-space-2);background:var(--group-bg);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:0 .4px 0 var(--color-line)}
+/* held at the top: the panel's ground all round it, above and out past its rounded corners (not below), so the rows
+   scrolling up never show round it or through its corners */
+#app#app .hcStylePanel .toggleList>.hcCardTitle.hcStuck{box-shadow:0 -60px 0 60px var(--color-bg-ground),0 .4px 0 var(--color-line)}
 /* in the panel, a setting's controls under its words, as on the settings page at its narrowest */
 #app .hcStylePanel .toggleRow{flex-direction:column;align-items:stretch}
 #app .hcStylePanel .toggleRow:has(>.switch){flex-direction:row-reverse;align-items:center;justify-content:flex-end}
