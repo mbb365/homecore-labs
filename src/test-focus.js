@@ -4678,13 +4678,13 @@ export function mountTestFocus(root, { config, getHass }) {
     const now = text.map((n) => n.textContent).join('').trim(), area = app.classList.contains('hcAreaHome');
     const back = name.querySelector(':scope>.back');
     // how far the name's words move: where they start in the area's head (after the back button) less where Home's do,
-    // each from the head's own left (measured before any move is played on this head)
-    if (text[0]) {
+    // each from the head's own left, and only while the name is still (a head drawn again mid-move would read as no move)
+    if (text[0] && !name.getAnimations().length) {
       const rg = document.createRange(); rg.selectNodeContents(text[0]);
       titleX[area ? 'area' : 'home'] = rg.getBoundingClientRect().left - title.getBoundingClientRect().left;
       if (titleX.area != null && titleX.home != null) titleShift = Math.round(titleX.area - titleX.home);
     }
-    if (area && back) { backHtml = back.outerHTML; const br = back.getBoundingClientRect(), tr = title.getBoundingClientRect(); titleX.back = [br.left - tr.left, br.top - tr.top]; }
+    if (area && back && !back.getAnimations().length) { backHtml = back.outerHTML; const br = back.getBoundingClientRect(), tr = title.getBoundingClientRect(); titleX.back = [br.left - tr.left, br.top - tr.top]; }
     const moved = titleWas !== null && now !== titleWas && titleArea !== null && area !== titleArea;
     titleWas = now; titleArea = area;
     if (!titleShift || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -4785,6 +4785,7 @@ export function mountTestFocus(root, { config, getHass }) {
     closeAreaNow();
   }
   function closeAreaNow() {
+    if (!areaPage) return; // closed already (a second back during the swap)
     aceArea = null; acePick = null;
     const key = areaPage;
     areaPage = null;
