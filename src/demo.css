@@ -273,7 +273,7 @@
 /* Settings: each group is a card (34), its rows 18 in, so the 16 switches, choices and lists inside nest (34 less 18) */
 #app.hcDemo #settingsView .toggleList{border-radius:var(--r-card)}
 /* settings lists: 12 inside their card; rows 56 at least, 4 above and below, 12 at the sides and between, corner 24 (Design 01's rule (Matt, 15 Dec: "I want the labs to match what design 01 has"); were 12 / 16 and square, the list 4 in) */
-#app.hcDemo #settingsView .toggleRow{min-height:56px;padding:var(--ha-space-1) var(--ha-space-3);gap:var(--ha-space-3);border-radius:24px}
+#app.hcDemo #settingsView .toggleRow{min-height:56px;padding:calc(var(--ha-space-1) + var(--ha-space-4)) var(--ha-space-3);gap:var(--ha-space-3);border-radius:24px} /* 16 more above and below each setting (Matt, 15 Dec: "more space between the sections inside the cards"): 20, Design 01's rows have 4 */
 #app.hcDemo #settingsView .toggleRow:not([hidden])~.toggleRow::before{left:18px}
 /* the first and last rows' controls 18 from the card's top and bottom too */
 #app.hcDemo #settingsView .toggleList{padding:var(--ha-space-3);gap:var(--ha-space-3)} /* 12 between settings (Matt, 15 Dec: "everything's a bit bunched up"; Design 01's rows are 12 apart too) */
