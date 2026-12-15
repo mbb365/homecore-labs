@@ -14,7 +14,7 @@ const MADE_UP = {
   kitchen: { door: 'Back door', plant: ['Basil', 55, 900, 22.1, 910] },
   balcony: { solar: true, door: 'Balcony door', doorOpen: true, valve: 'Watering', valvePos: ['Garden valve', 40], plant: ['Tomatoes', 61, 18500, 14.2, 1240] },
   bedroom: { cover: ['Roller blind', 'shade', 0], humidifier: true, temperature: 18.9, humidity: 38, window: 'Bedroom window', fan: ['Ceiling fan', 60] },
-  office: { cover: ['Blinds', 'blind', 60, 45], vacuum: true, plant: ['Pothos', 47, 2600, 21.6, 640], status: 'Busy' }, // whether it's busy leads
+  office: { cover: ['Blinds', 'blind', 60, 45], plant: ['Pothos', 47, 2600, 21.6, 640], status: 'Busy' }, // whether it's busy leads
   bathroom: { humidity: 62, fan: ['Extractor fan'] }, // its humidity leads (no temperature)
   // the made-up areas (house-data.js), on the made-up floors and Matt's
   spare_room: { temperature: 17.6, humidity: 46 }, storage: { lock: 'Storage door' } /* its lock leads */, hallway: { temperature: 19.8, humidity: 45 },
@@ -153,10 +153,10 @@ export function createHouse({ onChange }) {
         if (fake[room]) set(room, String(next));
       }
     });
-    const v = fake['vacuum.' + PREFIX + 'robot'], va = v.attributes;
-    if (v.state === 'cleaning' && slow) set(v.entity_id, null, { battery_level: Math.max(5, va.battery_level - 1) });
-    if (v.state === 'returning') set(v.entity_id, 'docked', {});
-    if (v.state === 'docked' && va.battery_level < 100) set(v.entity_id, null, { battery_level: Math.min(100, va.battery_level + 2) });
+    const v = fake['vacuum.' + PREFIX + 'robot'], va = v?.attributes; // (no made-up vacuum since 15 Dec: Matt, "remove the robot vacuum from the office")
+    if (v?.state === 'cleaning' && slow) set(v.entity_id, null, { battery_level: Math.max(5, va.battery_level - 1) });
+    if (v?.state === 'returning') set(v.entity_id, 'docked', {});
+    if (v?.state === 'docked' && va.battery_level < 100) set(v.entity_id, null, { battery_level: Math.min(100, va.battery_level + 2) });
     if (arming && Date.now() - arming.at > 5000) { set('alarm_control_panel.' + PREFIX + 'house', 'armed_' + arming.mode, {}); arming = null; }
     if (changed) onChange();
   }
@@ -245,7 +245,7 @@ export function createHouse({ onChange }) {
     const states = { ...real, ...fake };
     const dc = (id) => states[id]?.attributes?.device_class;
     const OPENINGS = ['door', 'window', 'garage_door', 'opening', 'motion', 'occupancy', 'smoke', 'gas'];
-    // a vacuum belongs to its room (the made-up one to the office, when the house has no vacuum of its own)
+    // a vacuum belongs to its room (the made-up one, in the office, went on 15 Dec)
     const realVacuums = Object.keys(real).filter((id) => id.startsWith('vacuum.') && usable(id));
     const rooms = Object.values(hass?.areas || {}).filter((ar) => !SKIP_AREAS.has(ar.area_id)).map((ar) => {
       const a = ar.area_id, ids = byArea[a] || [];
@@ -278,7 +278,7 @@ export function createHouse({ onChange }) {
     }).filter((r) => r.readings.length || r.plugs.length || r.actions.length || r.solar.length || r.plants.length);
     const grid = Object.keys(real).find((id) => /^sensor\..*(p1_meter_power|grid_power)$/.test(id) && real[id].state !== 'unavailable') || null;
     const all = (domain) => Object.keys(real).filter((id) => id.startsWith(domain + '.') && usable(id));
-    const alarms = all('alarm_control_panel'), vacuums = realVacuums.length ? realVacuums : ['vacuum.' + PREFIX + 'robot'];
+    const alarms = all('alarm_control_panel'), vacuums = realVacuums;
     return {
       states, rooms, grid,
       // any device's room, hidden ones too (Maintenance's batteries are mostly diagnostic)

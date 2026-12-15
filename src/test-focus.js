@@ -4639,7 +4639,6 @@ export function mountTestFocus(root, { config, getHass }) {
     if (!app.classList.contains('hcAreaHome')) { if (edge != null) homeLaneW = { w: edge - Math.min(...below.map(laidLeft)), at: innerWidth }; }
     // (measured at this window's width; after a resize away from Home, the area's own right edge, which is the lane's)
     else homeEnd = homeLaneW?.at === innerWidth ? Math.max(0, Math.round(title.offsetWidth - homeLaneW.w)) : 0;
-    easeTitle(title);
     title.style.setProperty('--sums-end', (homeEnd ?? 0) + 'px');
     // the weather tile just above the time and date
     const clock = title.querySelector('.hcHomeClock');
@@ -4655,16 +4654,39 @@ export function mountTestFocus(root, { config, getHass }) {
     // remembered, so a head drawn anew (Home ⇄ an area) starts where this one is, with no jump (Matt, 26 Nov)
     headVars = ['--sums-end', '--wx-above', '--wx-end'].map((k) => title.style.getPropertyValue(k) ? k + ':' + title.style.getPropertyValue(k) : '').filter(Boolean).join(';');
   }
-  /* the page's name eases in when it changes, Home ⇄ an area (Matt, 15 Dec: "an easing transition for the change in
-     titles"): up from 8 lower and in from clear, as the tabs and the rest of HomeCore's motion ease */
+  /* Home ⇄ an area, the page's name (Matt, 15 Dec): going in, the name moves across and the back button grows out of the
+     space it leaves; coming back, the back button shrinks away and the name moves back to where it was */
+  let titleArea = null, titleShift = 0, backHtml = '';
   function easeTitle(title) {
     const name = title.querySelector('.hcTitleName') || title.querySelector('.hcTitleLine>span:first-child');
     if (!name) return;
-    const now = [...name.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
-    if (titleWas !== null && now !== titleWas && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      name.animate([{ opacity: 0, translate: '0 8px', filter: 'blur(4px)' }, { opacity: 1, translate: '0 0', filter: 'blur(0)' }], { duration: 480, easing: 'cubic-bezier(.2,0,0,1)' });
+    const text = [...name.childNodes].filter((n) => n.nodeType === 3);
+    const now = text.map((n) => n.textContent).join('').trim(), area = app.classList.contains('hcAreaHome');
+    const back = name.querySelector(':scope>.back');
+    // how far the name's words sit in from where the line starts: the back button and the gap after it
+    if (area && back && text[0]) { const rg = document.createRange(); rg.selectNodeContents(text[0]); titleShift = Math.round(rg.getBoundingClientRect().left - name.getBoundingClientRect().left); backHtml = back.outerHTML; }
+    const moved = titleWas !== null && now !== titleWas && titleArea !== null && area !== titleArea;
+    titleWas = now; titleArea = area;
+    if (!moved || !titleShift || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const T = { duration: 520, easing: 'cubic-bezier(.2,0,0,1)' }, d = titleShift;
+    if (area) {
+      // in: the name from where Home's was, across; the back button grows where it lands (held there against the move)
+      name.animate([{ translate: -d + 'px 0' }, { translate: '0 0' }], T);
+      back?.animate([{ translate: d + 'px 0', scale: 0, opacity: 0 }, { translate: '0 0', scale: 1, opacity: 1 }], T);
+      name.querySelector('.hcAceToggle')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], T);
+    } else {
+      // out: the name back from where the area's was; a stand-in back button shrinks away where the real one was
+      const line = name.parentElement, lr = line.getBoundingClientRect(), nr = name.getBoundingClientRect(), wrap = document.createElement('div'); // (measured before the move starts)
+      name.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], T);
+      wrap.innerHTML = backHtml;
+      const ghost = wrap.firstElementChild;
+      if (!ghost) return;
+      ghost.removeAttribute('data-area-back'); ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
+      if (getComputedStyle(line).position === 'static') line.style.position = 'relative';
+      Object.assign(ghost.style, { position: 'absolute', left: nr.left - lr.left + 'px', top: '50%', marginTop: '-20px', pointerEvents: 'none' });
+      line.appendChild(ghost);
+      ghost.animate([{ scale: 1, opacity: 1 }, { scale: 0, opacity: 0 }], { ...T, duration: 380, fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
     }
-    titleWas = now;
   }
   const areaHead = (x, order) => '<div class="settingsHeader tfAreaHead" data-tf data-k="areahead" style="order:' + order + '">' +
     '<button class="back" type="button" data-area-back aria-label="Back to the house">' + BACK + '</button><div class="settingsTitle">' + esc(x.name) + '</div>' +
@@ -4758,6 +4780,16 @@ export function mountTestFocus(root, { config, getHass }) {
   }
   // a redraw never moves the page (Matt, 28 Oct: "the page jumps to a seemingly random spot"): whatever card is on
   // the screen stays exactly where it was, even when something above it changes height (Safari doesn't do this itself)
+  /* Home ⇄ an area: the summaries are drawn again with the same things in the same place, so they don't flicker (their
+     icons' colours no longer run in from nothing) and instead fade softly out and back in (Matt, 15 Dec: "just to be
+     stable and just to sort of gently fade out and fade back in again with the same information") */
+  function calmSums(switched) {
+    const bar = grid?.querySelector(':scope>.tfDashBarRow');
+    if (!switched || !bar) return;
+    bar.classList.add('hcCalm');
+    requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.remove('hcCalm')));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bar.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 760, easing: 'cubic-bezier(.4,0,.2,1)' });
+  }
   function keepPlace(change) {
     const sc = scroller(), onScreen = (el) => { const r = el.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < window.innerHeight; };
     const mark = [...grid.children, ...grid.querySelectorAll('.tfDashTiles > *')].find((el) => !el.matches('.tfDashTiles') && onScreen(el));
@@ -4769,6 +4801,7 @@ export function mountTestFocus(root, { config, getHass }) {
   function render() {
     if (!testFocus || !grid) return;
     // the new page is ready before the old one goes, so the page never stands empty (it would lose its scroll)
+    const wasArea = app.classList.contains('hcAreaHome');
     const out = layout();
     // the icons already drawn go into the new page's same slots, so a full redraw (the favourites settling a moment
     // after the page opens, an area opening) doesn't blank every icon while they load again (Matt, 8 Nov: flicker)
@@ -4783,6 +4816,9 @@ export function mountTestFocus(root, { config, getHass }) {
     signature = signOf(out);
     wrap.querySelectorAll('[data-icon-for]').forEach((slot) => { const el = !slot.firstElementChild && drawn.get(slotKey(slot))?.shift(); if (el) slot.appendChild(el); });
     grid.append(...wrap.children);
+    calmSums(wasArea !== app.classList.contains('hcAreaHome'));
+    const headNow = grid.querySelector(':scope>.tfDashTitle');
+    if (headNow) easeTitle(headNow); // straight away, so the name never shows in its new place first
     // Edit area card's popup lives on the app, not in the page: Labs slides the page aside for its rail (a translate), and
     // that made the popup's shade the page's size rather than the window's
     app.querySelectorAll(':scope>.hcAceBack').forEach((el) => el.remove());

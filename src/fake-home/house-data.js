@@ -32,9 +32,7 @@ const ENTITIES = {
     "light.kitchen": light("Kitchen", "on", ["color_temp", "xy"], { is_hue_group: true, brightness: 255, color_temp_kelvin: 2724 }),
     "light.hue_color_candle_1": { state: "unavailable", attributes: { friendly_name: "Pendant" } },
     "switch.wiz_socket_a82510": { state: "off", attributes: { friendly_name: "Sparkles" } },
-    "switch.fridge": { state: "on", attributes: { friendly_name: "Fridge" } },
     "switch.dish_washer": { state: "unavailable", attributes: { friendly_name: "Dish washer" } },
-    "sensor.fridge_power": { state: "93.0", attributes: { friendly_name: "Fridge Power", device_class: "power", unit_of_measurement: "W", state_class: "measurement" } },
     "binary_sensor.ikea_of_sweden_badring_water_leakage_sensor": { state: "off", attributes: { friendly_name: "Leak", device_class: "moisture" } },
   },
   bedroom: {
