@@ -4656,40 +4656,53 @@ export function mountTestFocus(root, { config, getHass }) {
   }
   /* Home ⇄ an area, the page's name (Matt, 15 Dec): going in, the name moves across and the back button grows out of the
      space it leaves; coming back, the back button shrinks away and the name moves back to where it was */
-  let titleArea = null, titleShift = 0, backHtml = '';
+  let titleArea = null, titleShift = 0, backHtml = '', titleRun = null, titleX = {}; // titleRun: the move under way, { area, at, el }
   function easeTitle(title) {
     const name = title.querySelector('.hcTitleName') || title.querySelector('.hcTitleLine>span:first-child');
     if (!name) return;
     const text = [...name.childNodes].filter((n) => n.nodeType === 3);
     const now = text.map((n) => n.textContent).join('').trim(), area = app.classList.contains('hcAreaHome');
     const back = name.querySelector(':scope>.back');
-    // how far the name's words sit in from where the line starts: the back button and the gap after it
-    if (area && back && text[0]) { const rg = document.createRange(); rg.selectNodeContents(text[0]); titleShift = Math.round(rg.getBoundingClientRect().left - name.getBoundingClientRect().left); backHtml = back.outerHTML; }
+    // how far the name's words move: where they start in the area's head (after the back button) less where Home's do,
+    // each from the head's own left (measured before any move is played on this head)
+    if (text[0]) {
+      const rg = document.createRange(); rg.selectNodeContents(text[0]);
+      titleX[area ? 'area' : 'home'] = rg.getBoundingClientRect().left - title.getBoundingClientRect().left;
+      if (titleX.area != null && titleX.home != null) titleShift = Math.round(titleX.area - titleX.home);
+    }
+    if (area && back) { backHtml = back.outerHTML; const br = back.getBoundingClientRect(), tr = title.getBoundingClientRect(); titleX.back = [br.left - tr.left, br.top - tr.top]; }
     const moved = titleWas !== null && now !== titleWas && titleArea !== null && area !== titleArea;
     titleWas = now; titleArea = area;
-    if (!moved || !titleShift || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!titleShift || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // one after the other (Matt, 15 Dec: coming back "needs to match that reverse"): in, the name moves across and then the
     // back button grows; out, the back button shrinks and then the name moves back. A little overlap keeps it one motion
-    const E = 'cubic-bezier(.2,0,0,1)', MOVE = 440, POP = 300, LAP = 80, d = titleShift;
+    const E = 'cubic-bezier(.2,0,0,1)', MOVE = 440, POP = 300, LAP = 80, d = titleShift, ALL = MOVE + POP;
+    // the page drawn again a moment later (a phone's often is, twice in 10 ms): the new head carries on from where the move was
+    let at = 0;
+    if (moved) titleRun = { area, at: performance.now(), el: title };
+    else if (titleRun && titleRun.area === area && titleRun.el !== title && performance.now() - titleRun.at < ALL) { at = performance.now() - titleRun.at; titleRun.el = title; }
+    else return;
+    const play = (el, kf, o) => { const an = el?.animate(kf, o); if (an) an.currentTime = at; return an; };
     if (area) {
-      // in: the name from where Home's was, across; the back button grows where it lands (held there against the move)
-      name.animate([{ translate: -d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E });
+      play(name, [{ translate: -d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E });
       // the back button held in its place against the move, and only growing once the name is nearly there
-      back?.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E, composite: 'add' });
-      back?.animate([{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
-      name.querySelector('.hcAceToggle')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
+      play(back, [{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, easing: E });
+      play(back, [{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
+      play(name.querySelector('.hcAceToggle'), [{ opacity: 0 }, { opacity: 1 }], { duration: POP, delay: MOVE - LAP, easing: E, fill: 'backwards' });
     } else {
-      // out: the name back from where the area's was; a stand-in back button shrinks away where the real one was
+      // out: a stand-in back button shrinks away where the real one was, then the name moves back from where the area's was
       const line = name.parentElement, lr = line.getBoundingClientRect(), nr = name.getBoundingClientRect(), wrap = document.createElement('div'); // (measured before the move starts)
-      name.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, delay: POP - LAP, easing: E, fill: 'backwards' }); // waits where it was while the button shrinks
+      play(name, [{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: MOVE, delay: POP - LAP, easing: E, fill: 'backwards' }); // waits where it was while the button shrinks
       wrap.innerHTML = backHtml;
       const ghost = wrap.firstElementChild;
-      if (!ghost) return;
+      if (!ghost || at >= POP) return;
       ghost.removeAttribute('data-area-back'); ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
       if (getComputedStyle(line).position === 'static') line.style.position = 'relative';
-      Object.assign(ghost.style, { position: 'absolute', left: nr.left - lr.left + 'px', top: '50%', marginTop: '-20px', pointerEvents: 'none' });
+      // where the area's button was in its head
+      const tr = title.getBoundingClientRect(), [bx, by] = titleX.back || [nr.left - tr.left, lr.top - tr.top + lr.height / 2 - 20];
+      Object.assign(ghost.style, { position: 'absolute', left: bx - (lr.left - tr.left) + 'px', top: by - (lr.top - tr.top) + 'px', margin: '0', pointerEvents: 'none' });
       line.appendChild(ghost);
-      ghost.animate([{ scale: 1, opacity: 1 }, { scale: 0, opacity: 0 }], { duration: POP, easing: E, fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
+      play(ghost, [{ scale: 1, opacity: 1 }, { scale: 0, opacity: 0 }], { duration: POP, easing: E, fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
     }
   }
   const areaHead = (x, order) => '<div class="settingsHeader tfAreaHead" data-tf data-k="areahead" style="order:' + order + '">' +
@@ -4787,12 +4800,19 @@ export function mountTestFocus(root, { config, getHass }) {
   /* Home ⇄ an area: the summaries are drawn again with the same things in the same place, so they don't flicker (their
      icons' colours no longer run in from nothing) and instead fade softly out and back in (Matt, 15 Dec: "just to be
      stable and just to sort of gently fade out and fade back in again with the same information") */
+  let sumsRun = null; // the fade under way, { at, el }: a redraw a moment later carries it on from where it was
   function calmSums(switched) {
-    const bar = grid?.querySelector(':scope>.tfDashBarRow');
-    if (!switched || !bar) return;
+    const bar = grid?.querySelector(':scope>.tfDashBarRow'), DUR = 760;
+    if (!bar) return;
+    let at = 0;
+    if (switched) sumsRun = { at: performance.now(), el: bar };
+    else if (sumsRun && sumsRun.el !== bar && performance.now() - sumsRun.at < DUR) { at = performance.now() - sumsRun.at; sumsRun.el = bar; }
+    else return;
     bar.classList.add('hcCalm');
     requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.remove('hcCalm')));
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bar.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 760, easing: 'cubic-bezier(.4,0,.2,1)' });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const an = bar.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: DUR, easing: 'cubic-bezier(.4,0,.2,1)' });
+    an.currentTime = at;
   }
   function keepPlace(change) {
     const sc = scroller(), onScreen = (el) => { const r = el.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < window.innerHeight; };
@@ -4910,6 +4930,10 @@ export function mountTestFocus(root, { config, getHass }) {
       replace(el, u.html);
       if (u.key.startsWith('energy:')) drawSolar();
     }));
+    // the head or the summaries drawn again in the middle of Home ⇄ an area: their motion carries on (a phone's are, twice)
+    calmSums(false);
+    const headNow = grid.querySelector(':scope>.tfDashTitle');
+    if (headNow) easeTitle(headNow);
     renderMore();
     tidyArts();
     syncDacs();
