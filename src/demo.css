@@ -705,3 +705,23 @@
 .hcPasteBox{display:grid;gap:var(--ha-space-2);width:100%;justify-items:start}
 .hcPasteBox .hcLookImport{width:100%;padding:0}
 .hcPasteBox [hidden]{display:none!important}
+
+/* the experimental-area popup on landing (28 Dec; the HomeCore demo's concept popup, bc9a0fc): HomeCore's popup, the idea's
+   icon beside the title, the words, each part with its links under it and a thin line between, I understand centred along
+   the foot, its corner the popup's 36 less its 20 padding */
+#app .tfMoreBackdrop.hcConceptPop .tfMore.hcConceptCard{width:min(440px,calc(100vw - 32px));height:auto;gap:var(--ha-space-5)}
+@media(max-width:620px){#app .tfMoreBackdrop.hcConceptPop .tfMore.hcConceptCard{width:100%}}
+.hcConceptHead{display:flex;align-items:center;gap:var(--ha-space-3);min-height:40px}
+#app .hcConceptIcon{background:var(--hc-icon-soft);color:var(--text)}
+#app .hcConceptIcon svg{width:24px;height:24px}
+.hcConceptTitle{font:italic 500 24px/1.2 var(--font-tile);letter-spacing:-.01em;color:var(--text)}
+.hcConceptText{margin:0;font:400 16px/1.45 var(--font);color:var(--text)}
+.hcConceptParts{display:flex;flex-direction:column}
+.hcConceptPart{display:flex;flex-direction:column;align-items:flex-start;gap:var(--ha-space-3);padding:var(--ha-space-6) 0}
+.hcConceptPart:first-child{padding-top:var(--ha-space-1)}
+.hcConceptPart+.hcConceptPart{border-top:1px solid var(--line)}
+.hcConceptPart:last-child{padding-bottom:var(--ha-space-1)}
+.hcConceptLinks{display:flex;flex-direction:column;align-items:flex-start;gap:var(--ha-space-2)}
+#app .hcConceptLink{font:600 16px/24px var(--font-tile);color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.hcConceptFoot{display:flex;justify-content:center;margin-top:var(--ha-space-2)}
+#app .hcConceptFoot .primary{min-height:44px;max-width:100%;padding:var(--ha-space-3) var(--ha-space-5);white-space:normal;text-align:center;border-radius:calc(var(--r-card) - var(--ha-space-5))!important;font:600 15px/20px var(--font-tile)}

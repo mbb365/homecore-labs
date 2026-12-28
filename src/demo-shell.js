@@ -407,6 +407,44 @@ export function mountDemoShell(root, { getHass, homecore }) {
     pop.querySelector('[data-oops-add]').focus();
   }
   ctx.oops = oops;
+  /* "this is an experimental area" (Matt, 28 Dec: "We added a pop-up window at the start of the homecore demo… Can you add
+     that to this"): the HomeCore demo's concept popup (its bc9a0fc), worded for Labs. On Home the first time you land in each
+     visit (after the load-in), closed with I understand; not inside the phone preview, which the page itself asks */
+  const IDEA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3.4" fill="currentColor"/><rect x="10.5" y="8.9" width="3" height="1.5" rx=".6" fill="currentColor"/>' +
+    '<path d="M6.3 3.2l1.4.8M17.7 3.2l-1.4.8M5.8 6.6h1.5M16.7 6.6h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="12" cy="15.2" r="2.9" fill="currentColor"/><path d="M5.6 23a6.4 4.6 0 0 1 12.8 0z" fill="currentColor"/></svg>';
+  const CONCEPT = { title: 'This is an experimental area', intro: 'HomeCore Labs is an <strong>experimental area</strong>, not a preview of changes coming soon to Home Assistant. It\'s where we try out ideas and work out our problems in the open.',
+    parts: [
+      ['<strong>Suggestions or requests?</strong> Talk to the design team about our new design language.', [
+        ['Get in touch with Matt', 'https://github.com/mbb365'],
+        ['Follow the thread on Discord', 'https://discord.com/channels/330944238910963714/1513437075574096046'],
+        ['Read the issue on GitHub', 'https://github.com/OpenHomeFoundation/roadmap/issues/127'],
+      ]],
+      ['<strong>Try it at home.</strong> Design 01 adds our design rules to your Home Assistant as switches you can turn on and off.', [['Download Design 01', 'https://github.com/mbb365/design-01']]],
+    ], ok: 'Cool, I understand this is an experimental area' };
+  let conceptShown = false; // (once a visit, kept in memory, as the demo's)
+  function concept() {
+    if (conceptShown || app.querySelector('.hcConceptPop') || new URLSearchParams(location.search).has('embed') || window.top !== window) return;
+    conceptShown = true;
+    const c = CONCEPT;
+    app.insertAdjacentHTML('beforeend', '<div class="tfMoreBackdrop hcOops hcConceptPop"><div class="tfMore hcConceptCard" role="dialog" aria-modal="true" aria-labelledby="hcConceptTitle">' +
+      '<div class="hcConceptHead"><span class="tfIcon hcConceptIcon">' + IDEA + '</span><div class="hcConceptTitle" id="hcConceptTitle">' + esc(c.title) + '</div></div>' +
+      '<p class="hcConceptText">' + c.intro + '</p>' +
+      '<div class="hcConceptParts">' + c.parts.map(([text, links]) => '<div class="hcConceptPart"><p class="hcConceptText">' + text + '</p><div class="hcConceptLinks">' + links.map(([link, href]) => '<a class="hcConceptLink" href="' + href + '" target="_blank" rel="noopener">' + esc(link) + '</a>').join('') + '</div></div>').join('') + '</div>' +
+      '<div class="hcConceptFoot"><button class="primary" type="button" data-concept-ok>' + esc(c.ok) + '</button></div></div></div>');
+    const pop = app.querySelector('.hcConceptPop'), was = root.activeElement;
+    const close = () => { root.removeEventListener('keydown', onKey, true); closeDialog(pop, () => pop.remove()); was?.focus?.({ preventScroll: true }); };
+    const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); } };
+    root.addEventListener('keydown', onKey, true);
+    pop.addEventListener('click', (ev) => { if (ev.target.closest('[data-concept-ok]')) close(); });
+    pop.querySelector('[data-concept-ok]').focus({ preventScroll: true });
+  }
+  const conceptCheck = () => {
+    if (app.classList.contains('hcIntro')) return; // after the load-in
+    if (app.classList.contains('tfOverview') && !app.classList.contains('tfAreaOpen') && !app.classList.contains('hcOnPage')) concept();
+  };
+  new MutationObserver(conceptCheck).observe(app, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(conceptCheck, 2500);
   /* what isn't designed yet says so (data-oops). A popup's own tiles (Maintenance's Monstera, a summary's devices) now
      open the device over the popup, with Back to it, as Move Assistant v0.79 (Matt, 12 Nov: "open over it"; was one
      level down only, 10 Nov) */

@@ -560,7 +560,7 @@ export function mountLook(root, { toast }) {
   const SURF_PICK = '.card,.tfRoomTile,.tfMore,.hcSumsPop,.hcPvPop,.wbGroup';
   const POPS_PICK = '.tfMore,.tfMoreSideInner,.hcSumsPop,.hcMoreMenu,.hcHomeMenu,.tfBoardMenu,.modal,.sheet,.confirmCard,.hcSecDialog';
   const pickFor = (t) => {
-    if (!t?.closest || panel.contains(t) || t.closest('.hcRail,.hcDrawer,.hcMoreMenu,.hcInfoPop,.hcTopRight,.bottomNav')) return null;
+    if (!t?.closest || panel.contains(t) || t.closest('.hcRail,.hcDrawer,.hcMoreMenu,.hcInfoPop,.hcTopRight,.bottomNav,.hcConceptPop')) return null; // (the landing popup still closes in style mode)
     let el;
     if ((el = t.closest('.tfIcon,.activityRowIcon,.tfAreaIcon,.wbChip'))) {
       if (el.closest('.tfSum') || el.matches('.tfRoomIcon,.tfAreaIcon')) return { el, title: 'Summary icons' };
